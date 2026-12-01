@@ -136,7 +136,7 @@ export async function completeTask(
  * next occurrence it created, as if neither happened.
  */
 export async function undoComplete(result: CompleteResult): Promise<void> {
-  await db.transaction('rw', db.tasks, db.taskEvents, async () => {
+  await db.transaction('rw', db.tasks, db.taskEvents, db.deletions, async () => {
     await reopenTask(result.task.id)
     if (result.next) await discardTask(result.next.id)
   })
@@ -273,6 +273,8 @@ async function discardTask(id: string) {
   const ids = [id, ...children]
   await db.taskEvents.where('taskId').anyOf(ids).delete()
   await db.tasks.bulkDelete(ids)
+  // Remove it from the server too, if it was already uploaded (its events and subtasks go with it).
+  await db.deletions.add({ table: 'tasks', rowId: id })
 }
 
 function copyableFields(t: Task): NewTask {

@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { CloudSun, Monitor, Moon, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Page } from '../components/Page'
+import { SyncCard } from '../components/SyncCard'
 import { usePrefs } from '../lib/prefs'
 import { type ThemePreference, useTheme } from '../lib/theme'
 
@@ -89,11 +90,8 @@ export function Settings() {
         </div>
       </Section>
 
-      <Section title="Your data">
-        <p className="text-sm text-muted">
-          Tasks are saved in this browser for now. Syncing between your phone and computer comes
-          once accounts are set up.
-        </p>
+      <Section title="Sync">
+        <SyncCard />
       </Section>
     </Page>
   )
