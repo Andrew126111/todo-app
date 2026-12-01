@@ -13,6 +13,16 @@ import { ParsedPreview, SmartInput } from './SmartInput'
 export function Capture() {
   const mode = useDialog()
 
+  // The home-screen shortcut "Add a task" opens the app with ?add=1.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('add') === '1') {
+      url.searchParams.delete('add')
+      window.history.replaceState(null, '', url)
+      openDialog('quick')
+    }
+  }, [])
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return

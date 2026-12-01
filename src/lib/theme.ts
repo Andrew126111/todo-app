@@ -49,6 +49,9 @@ function apply() {
   const root = document.documentElement
   root.dataset.phase = phase
   root.classList.toggle('dark', phase === 'night')
+  // Tint the phone's status bar / browser bar to match the sky.
+  const sky = getComputedStyle(root).getPropertyValue('--sky-top').trim()
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', sky)
   listeners.forEach((l) => l())
 }
 

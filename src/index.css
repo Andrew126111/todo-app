@@ -113,6 +113,28 @@ body,
 body {
   @apply bg-bg font-sans text-text antialiased;
   -webkit-tap-highlight-color: transparent;
+  /* No double-tap-to-zoom delay on buttons. */
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+/* iPhones zoom into any field with text smaller than 16px; keep fields at 16px on phones. */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* Installed app: don't let text get selected by long-presses on buttons and rows. */
+@media (display-mode: standalone) {
+  button,
+  a {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
 }
 
 /* Smooth color change when the sky changes, but never animate on first paint. */

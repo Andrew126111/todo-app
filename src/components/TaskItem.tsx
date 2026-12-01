@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { CalendarDays, ListChecks, Repeat, StickyNote } from 'lucide-react'
+import { CalendarDays, Check, ChevronsRight, ListChecks, Repeat, StickyNote } from 'lucide-react'
 import { useState } from 'react'
 import { reopenTask } from '../db/tasks'
 import type { Task } from '../db/types'
@@ -7,9 +7,10 @@ import { describeRecurrence } from '../db/recurrence'
 import { subtasksOf } from '../db/selectors'
 import { useData } from '../hooks/DataContext'
 import { useOpenTask } from '../hooks/useOpenTask'
+import { SWIPE_THRESHOLD, useSwipe } from '../hooks/useSwipe'
 import { PRIORITY_STYLES, colorHex } from '../lib/colors'
 import { formatDueDate, formatTime } from '../lib/dates'
-import { completeWithUndo } from '../lib/taskActions'
+import { completeWithUndo, snoozeWithUndo } from '../lib/taskActions'
 import { useToday } from '../lib/useToday'
 import { Checkbox } from './Checkbox'
 
@@ -33,6 +34,17 @@ export function TaskItem({ task, hideList, hideDate }: { task: Task } & TaskItem
   const subtasks = subtasksOf(tasks, task.id)
   const subDone = subtasks.filter((s) => s.status === 'done').length
   const overdue = !done && task.dueDate !== null && task.dueDate < today
+
+  // Phones: swipe right to complete, swipe left to move to tomorrow.
+  const swipe = useSwipe({
+    enabled: !done && !completing,
+    onSwipeRight: () => {
+      setCompleting(true)
+      void completeWithUndo(task.id)
+    },
+    onSwipeLeft: () => void snoozeWithUndo(task, today),
+  })
+  const reveal = Math.min(Math.abs(swipe.dx) / SWIPE_THRESHOLD, 1)
 
   function toggle() {
     if (done) {
@@ -92,53 +104,86 @@ export function TaskItem({ task, hideList, hideDate }: { task: Task } & TaskItem
   }
 
   return (
-    <li
-      className={clsx(
-        'group flex items-start gap-3 rounded-2xl px-3.5 py-3 transition-all duration-300',
-        done
-          ? 'bg-transparent'
-          : 'border border-line bg-surface hover:border-faint/60 hover:shadow-sm dark:bg-surface/70 dark:backdrop-blur-sm',
-        completing && 'scale-[0.99] opacity-50',
-      )}
-    >
-      <div className="pt-px">
-        <Checkbox
-          checked={checked}
-          onToggle={toggle}
-          label={done ? `Mark "${task.title}" as not done` : `Complete "${task.title}"`}
-        />
-      </div>
-      <button
-        type="button"
-        onClick={() => openTask(task.id)}
-        className="min-w-0 flex-1 text-left"
-      >
-        <div className="flex items-start gap-2">
+    <li className="relative">
+      {/* Revealed behind the card while swiping. */}
+      {swipe.dx !== 0 && (
+        <div
+          aria-hidden
+          className={clsx(
+            'absolute inset-0 flex items-center rounded-2xl px-5 text-sm font-medium',
+            swipe.dx > 0 ? 'justify-start bg-emerald-500 text-white' : 'justify-end bg-accent text-accent-text',
+          )}
+          style={{ opacity: 0.35 + reveal * 0.65 }}
+        >
           <span
-            className={clsx(
-              'min-w-0 flex-1 text-[15px] leading-snug break-words',
-              checked && 'text-muted line-through decoration-faint',
-            )}
+            className="flex items-center gap-1.5 transition-transform"
+            style={{ transform: `scale(${reveal >= 1 ? 1.1 : 0.9})` }}
           >
-            {task.title}
+            {swipe.dx > 0 ? (
+              <>
+                <Check className="size-4" strokeWidth={3} /> Done
+              </>
+            ) : (
+              <>
+                Tomorrow <ChevronsRight className="size-4" />
+              </>
+            )}
           </span>
-          {task.priority < 3 && !checked && (
+        </div>
+      )}
+      <div
+        {...swipe.handlers}
+        className={clsx(
+          'group relative flex touch-pan-y items-start gap-3 rounded-2xl px-3.5 py-3 select-none md:select-auto',
+          swipe.dragging ? '' : 'transition-all duration-300',
+          done
+            ? 'bg-transparent'
+            : 'border border-line bg-surface hover:border-faint/60 hover:shadow-sm dark:bg-[#191d3a]',
+          completing && 'scale-[0.99] opacity-50',
+        )}
+        style={swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : undefined}
+      >
+        <div className="pt-px">
+          <Checkbox
+            checked={checked}
+            onToggle={toggle}
+            label={done ? `Mark "${task.title}" as not done` : `Complete "${task.title}"`}
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!swipe.justSwiped.current) openTask(task.id)
+          }}
+          className="min-w-0 flex-1 text-left"
+        >
+          <div className="flex items-start gap-2">
             <span
               className={clsx(
-                'mt-px shrink-0 rounded-md px-1.5 py-px text-[11px] font-medium',
-                PRIORITY_STYLES[task.priority].tag,
+                'min-w-0 flex-1 text-[15px] leading-snug break-words',
+                checked && 'text-muted line-through decoration-faint',
               )}
             >
-              {PRIORITY_STYLES[task.priority].label}
+              {task.title}
             </span>
-          )}
-        </div>
-        {meta.length > 0 && (
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-            {meta}
+            {task.priority < 3 && !checked && (
+              <span
+                className={clsx(
+                  'mt-px shrink-0 rounded-md px-1.5 py-px text-[11px] font-medium',
+                  PRIORITY_STYLES[task.priority].tag,
+                )}
+              >
+                {PRIORITY_STYLES[task.priority].label}
+              </span>
+            )}
           </div>
-        )}
-      </button>
+          {meta.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+              {meta}
+            </div>
+          )}
+        </button>
+      </div>
     </li>
   )
 }

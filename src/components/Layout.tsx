@@ -23,7 +23,7 @@ export function Layout() {
       <AuroraBackdrop />
       <div className="relative flex h-full">
         <Rail />
-        <main className="relative min-w-0 flex-1 overflow-y-auto">
+        <main className="relative min-w-0 flex-1 overflow-y-auto overscroll-y-contain">
           <Outlet />
         </main>
         <Dock />
