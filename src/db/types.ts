@@ -55,6 +55,8 @@ export type TaskEventType =
   | 'reopened'
   | 'deleted'
   | 'restored'
+  /** The user looked at an old task and chose to keep it. */
+  | 'reviewed'
 
 /**
  * Append-only history of everything that happens to a task.

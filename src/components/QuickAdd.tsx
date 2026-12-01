@@ -4,21 +4,21 @@ import { createTask } from '../db/tasks'
 import { useData } from '../hooks/DataContext'
 import { toNewTask, useParsedInput } from '../hooks/useParsedInput'
 import { useViewDefaults } from '../hooks/useViewDefaults'
-import { closeCapture, openCapture, useCaptureMode } from '../lib/quickAdd'
+import { closeDialog, openDialog, useDialog } from '../lib/dialogs'
 import { BrainDump } from './BrainDump'
 import { Sheet } from './Sheet'
 import { ParsedPreview, SmartInput } from './SmartInput'
 
 /** Global capture dialogs (quick add + brain dump) and the "N" shortcut. */
 export function Capture() {
-  const mode = useCaptureMode()
+  const mode = useDialog()
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return
       if (isTyping(e.target) || document.querySelector('dialog[open]')) return
       e.preventDefault()
-      openCapture('quick')
+      openDialog('quick')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -26,11 +26,11 @@ export function Capture() {
 
   return (
     <>
-      <Sheet open={mode === 'quick'} onClose={closeCapture} label="Quick add" position="top">
+      <Sheet open={mode === 'quick'} onClose={closeDialog} label="Quick add" position="top">
         <QuickAddBody />
       </Sheet>
-      <Sheet open={mode === 'dump'} onClose={closeCapture} label="Brain dump">
-        <BrainDump onDone={closeCapture} />
+      <Sheet open={mode === 'dump'} onClose={closeDialog} label="Brain dump">
+        <BrainDump onDone={closeDialog} />
       </Sheet>
     </>
   )
@@ -105,7 +105,7 @@ function QuickAddBody() {
       <div className="mt-4 flex items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => openCapture('dump')}
+          onClick={() => openDialog('dump')}
           className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted hover:bg-sunken hover:text-text"
         >
           <ListPlus className="size-4" />

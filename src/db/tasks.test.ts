@@ -7,6 +7,8 @@ import {
   deleteList,
   deleteTask,
   getTaskEvents,
+  markReviewed,
+  moveTasks,
   reopenTask,
   restoreTask,
   undoComplete,
@@ -190,5 +192,24 @@ describe('subtasks and lists', () => {
     expect((await db.lists.get(list.id))?.deletedAt).not.toBeNull()
     expect((await db.tasks.get(task.id))?.listId).toBeNull()
     expect(await eventTypes(task.id)).toEqual(['created', 'edited'])
+  })
+})
+
+describe('daily loop helpers', () => {
+  it('markReviewed bumps updatedAt and records a reviewed event', async () => {
+    const task = await createTask({ title: 'Learn guitar' })
+    const reviewed = await markReviewed(task.id)
+    expect(reviewed.updatedAt > task.updatedAt).toBe(true)
+    expect(await eventTypes(task.id)).toEqual(['created', 'reviewed'])
+  })
+
+  it('moveTasks moves several tasks and can put them back', async () => {
+    const a = await createTask({ title: 'A', dueDate: '2026-11-29' })
+    const b = await createTask({ title: 'B', dueDate: '2026-11-30' })
+    const undo = await moveTasks([a.id, b.id], '2026-12-02')
+    expect((await db.tasks.get(a.id))?.dueDate).toBe('2026-12-02')
+    await undo()
+    expect((await db.tasks.get(a.id))?.dueDate).toBe('2026-11-29')
+    expect((await db.tasks.get(b.id))?.dueDate).toBe('2026-11-30')
   })
 })

@@ -51,7 +51,7 @@ create table public.task_events (
   id uuid primary key,
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   task_id uuid not null references public.tasks (id) on delete cascade,
-  type text not null check (type in ('created', 'edited', 'rescheduled', 'postponed', 'completed', 'reopened', 'deleted', 'restored')),
+  type text not null check (type in ('created', 'edited', 'rescheduled', 'postponed', 'completed', 'reopened', 'deleted', 'restored', 'reviewed')),
   at timestamptz not null,
   data jsonb
 );

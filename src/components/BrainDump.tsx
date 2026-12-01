@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { createTask, deleteTask } from '../db/tasks'
+import { createTask, deleteTask, type NewTask } from '../db/tasks'
 import type { Task } from '../db/types'
 import { useData } from '../hooks/DataContext'
 import { toNewTask } from '../hooks/useParsedInput'
@@ -15,11 +15,23 @@ import { ParsedPreview } from './SmartInput'
  * Type or paste a bunch of things at once; every line becomes a task.
  * Lines can use the same shortcuts as quick add ("fri", "#tag", "@list").
  */
-export function BrainDump({ onDone }: { onDone: () => void }) {
+export function BrainDump({
+  onDone,
+  embedded = false,
+  defaults: defaultsOverride,
+}: {
+  onDone: () => void
+  /** Overrides the current screen's defaults (e.g. {} to send everything to the Inbox). */
+  defaults?: Omit<NewTask, 'title'>
+  /** Inside another screen (the morning plan): no header, and stays open after adding. */
+  embedded?: boolean
+}) {
   const [text, setText] = useState('')
+  const [addedCount, setAddedCount] = useState(0)
   const { lists } = useData()
   const today = useToday()
-  const defaults = useViewDefaults()
+  const viewDefaults = useViewDefaults()
+  const defaults = defaultsOverride ?? viewDefaults
 
   const items = useMemo(
     () =>
@@ -32,7 +44,12 @@ export function BrainDump({ onDone }: { onDone: () => void }) {
   async function addAll() {
     const created: Task[] = []
     for (const parsed of items) created.push(await createTask(toNewTask(parsed, defaults)))
-    onDone()
+    if (embedded) {
+      setText('')
+      setAddedCount((n) => n + created.length)
+    } else {
+      onDone()
+    }
     showToast(`Added ${created.length} ${created.length === 1 ? 'task' : 'tasks'}`, {
       label: 'Undo',
       run: async () => {
@@ -42,7 +59,8 @@ export function BrainDump({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="flex flex-col p-5">
+    <div className={embedded ? 'flex flex-col' : 'flex flex-col p-5'}>
+      {!embedded && (
       <div className="mb-1 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Brain dump</h2>
@@ -57,6 +75,7 @@ export function BrainDump({ onDone }: { onDone: () => void }) {
           <X className="size-5" />
         </button>
       </div>
+      )}
 
       <textarea
         autoFocus
@@ -71,7 +90,7 @@ export function BrainDump({ onDone }: { onDone: () => void }) {
         }}
         placeholder={'email professor about extension\nbuy groceries tomorrow\nrenew passport #errands\ncall dentist fri'}
         aria-label="Tasks, one per line"
-        rows={7}
+        rows={embedded ? 4 : 7}
         className="mt-3 w-full resize-y rounded-xl bg-sunken px-3.5 py-3 text-[15px] leading-relaxed outline-none placeholder:text-faint focus:ring-2 focus:ring-accent/40"
       />
 
@@ -93,7 +112,13 @@ export function BrainDump({ onDone }: { onDone: () => void }) {
 
       <div className="mt-5 flex items-center justify-between gap-3">
         <span className="text-xs text-faint">
-          <kbd className="font-sans">⌘/Ctrl + Enter</kbd> to add
+          {embedded && addedCount > 0 ? (
+            `✓ Added ${addedCount} ${addedCount === 1 ? 'task' : 'tasks'}`
+          ) : (
+            <>
+              <kbd className="font-sans">⌘/Ctrl + Enter</kbd> to add
+            </>
+          )}
         </span>
         <button
           type="button"

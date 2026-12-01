@@ -1,4 +1,4 @@
-import { toISODate } from '../lib/dates'
+import { fromISODate, toISODate } from '../lib/dates'
 import type { Task } from './types'
 
 /**
@@ -104,4 +104,41 @@ export function countOpenByList(tasks: Task[]): Map<string, number> {
     }
   }
   return counts
+}
+
+/** How long a task can sit untouched before the app asks "Still want this?" */
+export const STALE_AFTER_DAYS = 14
+
+/**
+ * Open tasks nobody has touched in a while: no date (or long overdue), not repeating,
+ * and not edited, rescheduled or reviewed for STALE_AFTER_DAYS. Oldest first.
+ */
+export function staleTasks(tasks: Task[], today: string, now: Date = new Date()): Task[] {
+  const cutoff = new Date(now.getTime() - STALE_AFTER_DAYS * 86_400_000).toISOString()
+  const oldDate = new Date(fromISODate(today).getTime() - STALE_AFTER_DAYS * 86_400_000)
+  const oldDateISO = toISODate(oldDate)
+  return tasks
+    .filter(
+      (t) =>
+        visible(t) &&
+        topLevel(t) &&
+        open(t) &&
+        !t.recurrence &&
+        (t.dueDate === null || t.dueDate < oldDateISO) &&
+        t.updatedAt < cutoff,
+    )
+    .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+}
+
+/** Sum of time estimates, and how many tasks have one. */
+export function totalEstimate(tasks: Task[]): { minutes: number; estimated: number } {
+  let minutes = 0
+  let estimated = 0
+  for (const t of tasks) {
+    if (t.estimateMinutes) {
+      minutes += t.estimateMinutes
+      estimated++
+    }
+  }
+  return { minutes, estimated }
 }

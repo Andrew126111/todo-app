@@ -3,7 +3,7 @@ import { todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { db } from './db'
 import { nextDueDate } from './recurrence'
-import type { List, Task, TaskEvent, TaskEventType } from './types'
+import type { EnergyCheckin, List, Task, TaskEvent, TaskEventType } from './types'
 
 /**
  * Every change to tasks goes through these functions, so the event history
@@ -178,6 +178,33 @@ export async function restoreTask(id: string): Promise<Task> {
     }
     return { ...task, deletedAt: null, updatedAt: at }
   })
+}
+
+/** "Still want this?" → Keep. Resets the task's idle clock and records that it was reviewed. */
+export async function markReviewed(id: string): Promise<Task> {
+  return db.transaction('rw', db.tasks, db.taskEvents, async () => {
+    const task = await getExisting(id)
+    const at = now()
+    const updated = { ...task, updatedAt: at }
+    await db.tasks.put(updated)
+    await db.taskEvents.add(event(id, 'reviewed', at))
+    return updated
+  })
+}
+
+/** Moves several tasks to one date. Returns a function that puts them back. */
+export async function moveTasks(ids: string[], dueDate: string | null): Promise<() => Promise<void>> {
+  const before = await db.tasks.bulkGet(ids)
+  for (const id of ids) await updateTask(id, { dueDate })
+  return async () => {
+    for (const t of before) if (t) await updateTask(t.id, { dueDate: t.dueDate })
+  }
+}
+
+export async function addEnergyCheckin(level: EnergyCheckin['level']): Promise<EnergyCheckin> {
+  const checkin: EnergyCheckin = { id: newId(), level, at: now() }
+  await db.energyCheckins.add(checkin)
+  return checkin
 }
 
 export function getTaskEvents(taskId: string): Promise<TaskEvent[]> {

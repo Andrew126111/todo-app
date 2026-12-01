@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allTags, doneToday, inboxTasks, listTasks, tasksByDate, todayTasks } from './selectors'
+import { allTags, doneToday, inboxTasks, listTasks, staleTasks, tasksByDate, todayTasks } from './selectors'
 import type { Task } from './types'
 
 let n = 0
@@ -100,5 +100,25 @@ describe('allTags', () => {
       task({ tags: ['old'], status: 'done' }),
     ]
     expect(allTags(tasks)).toEqual(['reading', 'school'])
+  })
+})
+
+describe('staleTasks', () => {
+  const now = new Date('2026-12-01T12:00:00Z')
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString()
+
+  it('finds open tasks untouched for 14+ days, oldest first', () => {
+    const tasks = [
+      task({ title: 'fresh', updatedAt: daysAgo(3) }),
+      task({ title: 'old', updatedAt: daysAgo(20) }),
+      task({ title: 'older', updatedAt: daysAgo(40) }),
+      task({ title: 'old but scheduled', updatedAt: daysAgo(30), dueDate: '2026-12-10' }),
+      task({ title: 'old and long overdue', updatedAt: daysAgo(30), dueDate: '2026-11-01' }),
+      task({ title: 'old and just overdue', updatedAt: daysAgo(30), dueDate: '2026-11-28' }),
+      task({ title: 'old repeating', updatedAt: daysAgo(30), recurrence: { freq: 'week', interval: 1 } }),
+      task({ title: 'old done', updatedAt: daysAgo(30), status: 'done' }),
+      task({ title: 'old subtask', updatedAt: daysAgo(30), parentId: 'x' }),
+    ]
+    expect(titles(staleTasks(tasks, today, now))).toEqual(['older', 'old and long overdue', 'old'])
   })
 })

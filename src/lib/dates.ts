@@ -53,3 +53,11 @@ export function formatTime(hhmm: string): string {
 export function formatShortDate(d: Date): string {
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
+
+/** 90 → "1 hr 30 min" */
+export function formatMinutes(minutes: number): string {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `${m} min`
+  return m ? `${h} hr ${m} min` : `${h} hr`
+}

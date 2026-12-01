@@ -5,12 +5,13 @@ import { countOpenByList, inboxTasks, todayTasks } from '../db/selectors'
 import { useData } from '../hooks/DataContext'
 import { DataProvider } from '../hooks/DataProvider'
 import { colorHex } from '../lib/colors'
-import { openCapture } from '../lib/quickAdd'
+import { openDialog } from '../lib/dialogs'
 import { useTheme } from '../lib/theme'
 import { useToday } from '../lib/useToday'
 import { type NavItem, mobileTabs, primaryNav, settingsNav } from './nav'
 import { NewListForm } from './NewListForm'
 import { Capture } from './QuickAdd'
+import { DailyLoop } from './DailyLoop'
 import { TaskEditor } from './TaskEditor'
 import { Toaster } from './Toaster'
 
@@ -34,6 +35,7 @@ export function Layout() {
       </div>
       <TaskEditor />
       <Capture />
+      <DailyLoop />
       <Toaster />
     </DataProvider>
   )
@@ -61,7 +63,7 @@ function Sidebar() {
 
       <button
         type="button"
-        onClick={() => openCapture('quick')}
+        onClick={() => openDialog('quick')}
         className="mb-4 flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft"
       >
         <Plus className="size-4" strokeWidth={2.5} />
@@ -141,7 +143,7 @@ function AddButton() {
     <button
       type="button"
       aria-label="Add task"
-      onClick={() => openCapture('quick')}
+      onClick={() => openDialog('quick')}
       className="fixed right-5 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-accent text-accent-text shadow-lg shadow-accent/30 active:scale-95 md:hidden"
     >
       <Plus className="size-6" strokeWidth={2.5} />
