@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Components use these through Tailwind classes like
+   bg-surface, text-muted, border-line, bg-accent. Dark mode swaps the values. */
+:root {
+  --app-bg: #fbfaf8;
+  --app-surface: #ffffff;
+  --app-sunken: #f3f2ef;
+  --app-text: #1c1b1a;
+  --app-muted: #77736d;
+  --app-faint: #a8a39c;
+  --app-line: #e8e5e0;
+  --app-accent: #4f5bd5;
+  --app-accent-soft: #eceefb;
+  --app-accent-text: #ffffff;
+  color-scheme: light;
+}
+
+.dark {
+  --app-bg: #141416;
+  --app-surface: #1c1c1f;
+  --app-sunken: #232327;
+  --app-text: #ececec;
+  --app-muted: #9a9aa1;
+  --app-faint: #67676e;
+  --app-line: #2c2c31;
+  --app-accent: #8b94f0;
+  --app-accent-soft: #262a45;
+  --app-accent-text: #101018;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-sunken: var(--app-sunken);
+  --color-text: var(--app-text);
+  --color-muted: var(--app-muted);
+  --color-faint: var(--app-faint);
+  --color-line: var(--app-line);
+  --color-accent: var(--app-accent);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-accent-text: var(--app-accent-text);
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg font-sans text-text antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Smooth theme switching, but never animate on first paint. */
+.theme-ready body,
+.theme-ready body * {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-ready body,
+  .theme-ready body * {
+    transition: none !important;
+  }
+}
