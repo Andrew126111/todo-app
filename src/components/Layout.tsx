@@ -1,37 +1,32 @@
 import clsx from 'clsx'
-import { CheckCircle2, Plus } from 'lucide-react'
-import { NavLink, Outlet, useLocation } from 'react-router'
-import { countOpenByList, inboxTasks, todayTasks } from '../db/selectors'
+import { Plus } from 'lucide-react'
+import { Link, Outlet, useLocation } from 'react-router'
+import { inboxTasks, todayTasks } from '../db/selectors'
 import { useData } from '../hooks/DataContext'
 import { DataProvider } from '../hooks/DataProvider'
-import { colorHex } from '../lib/colors'
 import { openDialog } from '../lib/dialogs'
-import { useTheme } from '../lib/theme'
+import { useTheme, useThemeClock } from '../lib/theme'
 import { useToday } from '../lib/useToday'
-import { type NavItem, mobileTabs, primaryNav, settingsNav } from './nav'
-import { NewListForm } from './NewListForm'
-import { Capture } from './QuickAdd'
 import { DailyLoop } from './DailyLoop'
+import { type NavItem, dockLeft, dockRight, isActive, railNav, settingsNav } from './nav'
+import { Capture } from './QuickAdd'
+import { AuroraBackdrop } from './Sky'
 import { TaskEditor } from './TaskEditor'
 import { Toaster } from './Toaster'
 
 export function Layout() {
-  // Keeps the theme in sync with the OS while the preference is "system".
-  useTheme()
+  // Keeps the sky colors in step with the clock.
+  useThemeClock()
 
   return (
     <DataProvider>
-      <div className="flex h-full">
-        <Sidebar />
-        <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
-            <div className="mx-auto w-full max-w-2xl px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-24 md:px-8 md:pt-12">
-              <Outlet />
-            </div>
-          </div>
+      <AuroraBackdrop />
+      <div className="relative flex h-full">
+        <Rail />
+        <main className="relative min-w-0 flex-1 overflow-y-auto">
+          <Outlet />
         </main>
-        <AddButton />
-        <BottomTabs />
+        <Dock />
       </div>
       <TaskEditor />
       <Capture />
@@ -49,151 +44,135 @@ function useNavCounts(): Record<string, number> {
   return { '/today': overdue.length + dueToday.length, '/inbox': inboxTasks(tasks).length }
 }
 
-function Sidebar() {
-  const { tasks, lists } = useData()
-  const navCounts = useNavCounts()
-  const listCounts = countOpenByList(tasks)
-
-  return (
-    <aside className="hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-sunken/50 px-3 py-5 md:flex">
-      <div className="mb-6 flex items-center gap-2 px-3 text-[15px] font-semibold tracking-tight">
-        <CheckCircle2 className="size-5 text-accent" strokeWidth={2.25} />
-        Todo
-      </div>
-
-      <button
-        type="button"
-        onClick={() => openDialog('quick')}
-        className="mb-4 flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft"
-      >
-        <Plus className="size-4" strokeWidth={2.5} />
-        <span className="flex-1 text-left">Add task</span>
-        <kbd className="rounded border border-line px-1.5 font-sans text-[11px] font-normal text-faint">N</kbd>
-      </button>
-
-      <nav className="flex flex-col gap-0.5" aria-label="Main">
-        {primaryNav.map((item) => (
-          <SidebarLink key={item.to} item={item} count={navCounts[item.to]} />
-        ))}
-      </nav>
-
-      <div className="mt-7 mb-1.5 px-3 text-[11px] font-semibold tracking-wider text-faint uppercase">
-        Lists
-      </div>
-      <nav className="flex flex-col gap-0.5" aria-label="Lists">
-        {lists.map((list) => (
-          <SidebarLink
-            key={list.id}
-            item={{ to: `/lists/${list.id}`, label: list.name }}
-            dot={colorHex(list.color)}
-            count={listCounts.get(list.id)}
-          />
-        ))}
-      </nav>
-      <NewListForm className="mt-0.5 rounded-lg px-3 py-1.5 text-sm" />
-
-      <div className="mt-auto pt-6">
-        <SidebarLink item={settingsNav} />
-      </div>
-    </aside>
-  )
-}
-
-function SidebarLink({
-  item,
-  count,
-  dot,
-}: {
-  item: Pick<NavItem, 'to' | 'label'> & { icon?: NavItem['icon'] }
-  count?: number
-  dot?: string
-}) {
-  const Icon = item.icon
-  return (
-    <NavLink
-      to={item.to}
-      className={({ isActive }) =>
-        clsx(
-          'flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm',
-          isActive
-            ? 'bg-accent-soft font-medium text-text'
-            : 'text-muted hover:bg-sunken hover:text-text',
-        )
-      }
-    >
-      {({ isActive }) => (
-        <>
-          {Icon && <Icon className={clsx('size-4', isActive && 'text-accent')} />}
-          {dot && (
-            <span className="flex size-4 items-center justify-center">
-              <span className="size-2.5 rounded-full" style={{ backgroundColor: dot }} />
-            </span>
-          )}
-          <span className="min-w-0 flex-1 truncate">{item.label}</span>
-          {!!count && <span className="text-xs text-faint tabular-nums">{count}</span>}
-        </>
-      )}
-    </NavLink>
-  )
-}
-
-/** Floating + button on phones, above the tab bar. */
-function AddButton() {
-  return (
-    <button
-      type="button"
-      aria-label="Add task"
-      onClick={() => openDialog('quick')}
-      className="fixed right-5 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-accent text-accent-text shadow-lg shadow-accent/30 active:scale-95 md:hidden"
-    >
-      <Plus className="size-6" strokeWidth={2.5} />
-    </button>
-  )
-}
-
-function BottomTabs() {
+/** Desktop: a slim dark rail of icons. Names appear on hover. */
+function Rail() {
+  const counts = useNavCounts()
   const { pathname } = useLocation()
-  const navCounts = useNavCounts()
-  // Pages reached from "More" keep the More tab highlighted.
-  const moreActive = ['/more', '/insights', '/settings', '/lists', '/tags'].some((p) =>
-    pathname.startsWith(p),
-  )
 
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      className="relative z-20 hidden w-[72px] shrink-0 flex-col items-center gap-1.5 bg-rail py-5 md:flex"
     >
-      <ul className="mx-auto flex max-w-md">
-        {mobileTabs.map((item) => {
-          const Icon = item.icon
-          const count = navCounts[item.to]
-          return (
-            <li key={item.to} className="flex-1">
-              <NavLink
-                to={item.to}
-                className={({ isActive }) => {
-                  const active = item.to === '/more' ? moreActive : isActive
-                  return clsx(
-                    'relative flex h-15 flex-col items-center justify-center gap-1 text-[11px]',
-                    active ? 'font-medium text-accent' : 'text-muted',
-                  )
-                }}
-              >
-                <span className="relative">
-                  <Icon className="size-5" />
-                  {!!count && (
-                    <span className="absolute -top-1.5 left-3.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-semibold text-accent-text tabular-nums">
-                      {count > 99 ? '99+' : count}
-                    </span>
-                  )}
-                </span>
-                {item.label}
-              </NavLink>
-            </li>
-          )
-        })}
-      </ul>
+      <LogoMark />
+      <button
+        type="button"
+        onClick={() => openDialog('quick')}
+        aria-label="Add task (N)"
+        className="group relative mt-4 mb-3 flex size-11 items-center justify-center rounded-2xl bg-accent text-accent-text transition-transform hover:scale-105 active:scale-95"
+      >
+        <Plus className="size-5" strokeWidth={2.5} />
+        <Tooltip>
+          Add task <kbd className="ml-1 rounded border border-white/20 px-1 font-sans text-[10px]">N</kbd>
+        </Tooltip>
+      </button>
+      {railNav.map((item) => (
+        <RailLink key={item.to} item={item} active={isActive(item, pathname)} count={counts[item.to]} />
+      ))}
+      <div className="mt-auto">
+        <RailLink item={settingsNav} active={isActive(settingsNav, pathname)} />
+      </div>
     </nav>
+  )
+}
+
+function RailLink({ item, active, count }: { item: NavItem; active: boolean; count?: number }) {
+  const Icon = item.icon
+  return (
+    <Link
+      to={item.to}
+      aria-label={count ? `${item.label}, ${count}` : item.label}
+      aria-current={active ? 'page' : undefined}
+      className={clsx(
+        'group relative flex size-11 items-center justify-center rounded-2xl transition-colors',
+        active ? 'bg-white/10 text-white' : 'text-rail-text hover:bg-white/5 hover:text-white',
+      )}
+    >
+      <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} />
+      {active && <span className="absolute -left-[14px] h-5 w-1 rounded-r-full bg-accent" />}
+      {!!count && (
+        <span className="absolute top-1 right-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-semibold text-accent-text tabular-nums">
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+      <Tooltip>{item.label}</Tooltip>
+    </Link>
+  )
+}
+
+function Tooltip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="pointer-events-none absolute left-full z-30 ml-3 flex items-center rounded-lg bg-rail px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-lg ring-1 ring-white/10 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+      {children}
+    </span>
+  )
+}
+
+/** Small sun-over-horizon mark that takes the current accent color. */
+function LogoMark() {
+  const { phase } = useTheme()
+  return (
+    <Link to="/today" aria-label="Home" className="flex size-11 items-center justify-center">
+      <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
+        <circle cx="16" cy={phase === 'night' ? 13 : 15} r="7" fill="var(--app-accent)" />
+        <rect x="5" y="20" width="22" height="2.5" rx="1.25" fill="var(--app-rail-text)" />
+        <rect x="9" y="25" width="14" height="2.5" rx="1.25" fill="var(--app-rail-text)" opacity="0.6" />
+      </svg>
+    </Link>
+  )
+}
+
+/** Phone: a floating dock with the add button in the middle. */
+function Dock() {
+  const counts = useNavCounts()
+  const { pathname } = useLocation()
+  // On More's sub-pages, only "More" lights up.
+  const dockActive = (item: NavItem) =>
+    item.to === '/more' ? isActive(item, pathname) : pathname.startsWith(item.to)
+
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex h-16 max-w-md items-center justify-around rounded-[22px] bg-rail px-2 shadow-xl shadow-black/20 md:hidden"
+    >
+      {dockLeft.map((item) => (
+        <DockLink key={item.to} item={item} active={dockActive(item)} count={counts[item.to]} />
+      ))}
+      <button
+        type="button"
+        aria-label="Add task"
+        onClick={() => openDialog('quick')}
+        className="flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-text active:scale-95"
+      >
+        <Plus className="size-6" strokeWidth={2.5} />
+      </button>
+      {dockRight.map((item) => (
+        <DockLink key={item.to} item={item} active={dockActive(item)} />
+      ))}
+    </nav>
+  )
+}
+
+function DockLink({ item, active, count }: { item: NavItem; active: boolean; count?: number }) {
+  const Icon = item.icon
+  return (
+    <Link
+      to={item.to}
+      aria-label={count ? `${item.label}, ${count}` : item.label}
+      aria-current={active ? 'page' : undefined}
+      className={clsx(
+        'relative flex w-14 flex-col items-center gap-0.5 py-1 text-[10px]',
+        active ? 'text-white' : 'text-rail-text',
+      )}
+    >
+      <Icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} />
+      {item.label}
+      {active && <span className="absolute -bottom-1.5 size-1 rounded-full bg-accent" />}
+      {!!count && (
+        <span className="absolute -top-0.5 right-2.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-semibold text-accent-text tabular-nums">
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+    </Link>
   )
 }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { AddTask } from '../components/AddTask'
 import { EmptyState } from '../components/EmptyState'
+import { Page, SkyButton } from '../components/Page'
 import { TaskList } from '../components/TaskItem'
 import { listTasks } from '../db/selectors'
 import { deleteList, updateList } from '../db/tasks'
@@ -32,9 +33,27 @@ export function ListPage() {
   }
 
   return (
-    <>
-      <header className="mb-8">
-        {editing ? (
+    <Page
+      title={list.name}
+      subtitle={open.length ? `${open.length} open` : 'Nothing open'}
+      action={
+        <>
+          <span
+            className="size-3.5 rounded-full ring-2 ring-white/60"
+            style={{ backgroundColor: colorHex(list.color) }}
+            aria-hidden
+          />
+          <SkyButton onClick={() => setEditing(true)} label="Edit list">
+            <Pencil className="size-4" />
+          </SkyButton>
+          <SkyButton onClick={() => void remove()} label="Delete list">
+            <Trash2 className="size-4" />
+          </SkyButton>
+        </>
+      }
+    >
+      {editing && (
+        <div className="mb-6 rounded-2xl border border-line bg-surface p-4 dark:bg-surface/70">
           <ListEditor
             key={list.id}
             name={list.name}
@@ -44,32 +63,19 @@ export function ListPage() {
               setEditing(false)
             }}
           />
-        ) : (
-          <div className="flex items-center gap-3">
-            <span className="size-3.5 rounded-full" style={{ backgroundColor: colorHex(list.color) }} />
-            <h1 className="min-w-0 flex-1 truncate text-2xl font-semibold tracking-tight">{list.name}</h1>
-            <IconButton label="Edit list" onClick={() => setEditing(true)}>
-              <Pencil className="size-4" />
-            </IconButton>
-            <IconButton label="Delete list" onClick={() => void remove()} danger>
-              <Trash2 className="size-4" />
-            </IconButton>
-          </div>
-        )}
-      </header>
+        </div>
+      )}
 
-      <div className="mb-4">
+      <div className="mb-6">
         <AddTask defaults={{ listId: list.id }} placeholder={`Add to ${list.name}`} />
       </div>
       <TaskList tasks={open} hideList />
       {loaded && open.length === 0 && (
-        <div className="mt-6">
-          <EmptyState icon={ListTodo} title="Nothing here yet">
-            Tasks you add to this list show up here.
-          </EmptyState>
-        </div>
+        <EmptyState icon={ListTodo} title="Nothing here yet">
+          Tasks you add to this list show up here.
+        </EmptyState>
       )}
-    </>
+    </Page>
   )
 }
 
@@ -126,32 +132,5 @@ function ListEditor({
         ))}
       </div>
     </form>
-  )
-}
-
-function IconButton({
-  label,
-  onClick,
-  danger,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  danger?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={clsx(
-        'rounded-lg p-2 text-muted hover:bg-sunken',
-        danger ? 'hover:text-red-500' : 'hover:text-text',
-      )}
-    >
-      {children}
-    </button>
   )
 }

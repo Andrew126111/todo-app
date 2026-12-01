@@ -1,14 +1,15 @@
 import clsx from 'clsx'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { CloudSun, Monitor, Moon, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { PageHeader } from '../components/PageHeader'
+import { Page } from '../components/Page'
 import { usePrefs } from '../lib/prefs'
 import { type ThemePreference, useTheme } from '../lib/theme'
 
-const themeOptions: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
-  { value: 'system', label: 'System', icon: Monitor },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
+const themeOptions: { value: ThemePreference; label: string; icon: typeof Sun; hint: string }[] = [
+  { value: 'sky', label: 'Follow the sky', icon: CloudSun, hint: 'Colors change through the day, dark after 8 PM' },
+  { value: 'system', label: 'System', icon: Monitor, hint: 'Dark when your device is dark' },
+  { value: 'light', label: 'Light', icon: Sun, hint: 'Day colors, never dark' },
+  { value: 'dark', label: 'Dark', icon: Moon, hint: 'The night look, all the time' },
 ]
 
 export function Settings() {
@@ -16,14 +17,13 @@ export function Settings() {
   const [prefs, setPrefs] = usePrefs()
 
   return (
-    <>
-      <PageHeader title="Settings" />
+    <Page title="Settings">
 
       <Section title="Appearance">
         <div
           role="radiogroup"
           aria-label="Theme"
-          className="grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1"
+          className="grid grid-cols-2 gap-1 rounded-2xl bg-sunken p-1 sm:grid-cols-4"
         >
           {themeOptions.map(({ value, label, icon: Icon }) => {
             const selected = preference === value
@@ -34,8 +34,9 @@ export function Settings() {
                 role="radio"
                 aria-checked={selected}
                 onClick={() => setPreference(value)}
+                title={themeOptions.find((o) => o.value === value)?.hint}
                 className={clsx(
-                  'flex items-center justify-center gap-2 rounded-lg py-2 text-sm',
+                  'flex items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-sm',
                   selected ? 'bg-surface font-medium shadow-sm' : 'text-muted hover:text-text',
                 )}
               >
@@ -45,6 +46,9 @@ export function Settings() {
             )
           })}
         </div>
+        <p className="mt-2 px-1 text-xs text-muted">
+          {themeOptions.find((o) => o.value === preference)?.hint}
+        </p>
       </Section>
 
       <Section title="Daily routine">
@@ -87,11 +91,11 @@ export function Settings() {
 
       <Section title="Your data">
         <p className="text-sm text-muted">
-          Tasks are saved on this device for now. Syncing between your phone and computer comes once
-          accounts are set up.
+          Tasks are saved in this browser for now. Syncing between your phone and computer comes
+          once accounts are set up.
         </p>
       </Section>
-    </>
+    </Page>
   )
 }
 

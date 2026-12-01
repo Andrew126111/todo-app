@@ -37,7 +37,7 @@ export function AddTask({
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="flex items-center gap-3 py-2 text-sm text-faint hover:text-accent"
+        className="flex items-center gap-3 px-3.5 py-2 text-sm text-faint hover:text-accent"
       >
         <Plus className="size-4" />
         {placeholder}
@@ -51,10 +51,13 @@ export function AddTask({
         e.preventDefault()
         void submit()
       }}
-      className={clsx('border-b border-line py-2.5', 'focus-within:border-accent')}
+      className={clsx(
+        'rounded-2xl border border-line bg-surface px-3.5 py-2.5 transition-shadow dark:bg-surface/70',
+        'focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15',
+      )}
     >
       <div className="flex items-center gap-3">
-        <Plus className="size-5 shrink-0 text-accent" />
+        <Plus className="size-[18px] shrink-0 text-accent" strokeWidth={2.5} />
         <SmartInput
           inputRef={inputRef}
           value={text}
@@ -74,7 +77,7 @@ export function AddTask({
           className="text-[15px]"
         />
       </div>
-      <ParsedPreview parsed={parsed} className="mt-2 ml-8" />
+      <ParsedPreview parsed={parsed} className="mt-2 ml-[30px]" />
     </form>
   )
 }

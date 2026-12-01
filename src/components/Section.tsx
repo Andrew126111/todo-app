@@ -35,8 +35,8 @@ export function Section({
     <section className="mb-8">
       <div
         className={clsx(
-          'flex items-center justify-between border-b border-line pb-2 text-sm font-semibold',
-          tone === 'danger' && 'text-red-500',
+          'mb-2.5 flex items-center justify-between px-1 text-sm font-semibold',
+          tone === 'danger' && 'text-rose-600 dark:text-rose-300',
         )}
       >
         {collapsible ? (

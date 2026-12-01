@@ -1,5 +1,5 @@
 import { AddTask } from '../components/AddTask'
-import { PageHeader } from '../components/PageHeader'
+import { Page } from '../components/Page'
 import { Section } from '../components/Section'
 import { TaskList } from '../components/TaskItem'
 import { tasksByDate } from '../db/selectors'
@@ -14,8 +14,7 @@ export function Upcoming() {
   const groups = tasksByDate(tasks, dates)
 
   return (
-    <>
-      <PageHeader title="Upcoming" subtitle="The next 7 days." />
+    <Page title="Upcoming" subtitle="The next 7 days.">
       {dates.map((date, i) => {
         const day = fromISODate(date)
         const name =
@@ -35,6 +34,6 @@ export function Upcoming() {
           </Section>
         )
       })}
-    </>
+    </Page>
   )
 }

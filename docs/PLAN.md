@@ -90,10 +90,14 @@ It combines two ideas:
 - Onboarding asks when you usually work best; daily check-ins and focus results refine it.
 - "Plan my day" suggests putting hard tasks in your strong hours and easy ones in weak hours. Never overrides deadlines. Never claims to measure "real" energy.
 
-### Look & feel
-- Clean layout, good typography, breathing room. Light / dark mode (follows system).
-- Priority shown as a colored checkbox ring, not loud badges.
-- Keyboard shortcuts for everything on desktop; `?` shows them.
+### Look & feel: "Daylight + Aurora"
+- **The sky follows the time of day.** Each page has a sky header with a sun that moves across it: peach in the morning, blue at midday, gold in the afternoon, violet at dusk. After 8 PM it turns into the **Aurora** night theme: a crescent moon, stars, and soft glowing colors behind your tasks.
+- The accent color (checkboxes, buttons, highlights) changes with the sky.
+- Large serif dates (Instrument Serif, bundled so it works offline) with clean sans-serif text.
+- Tasks are soft cards with rounded-square checkboxes. Priority is a word tag ("Must", "Should"), not a colored ring.
+- Desktop: a slim dark icon rail instead of a sidebar, plus an "Up next" side panel on Today. Phone: a floating dock with a center + button.
+- Settings → Appearance: Follow the sky (default), System, Light, or Dark.
+- Keyboard shortcuts for everything on desktop.
 - Clear empty states for new users.
 
 ---

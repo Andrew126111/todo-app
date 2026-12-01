@@ -1,23 +1,21 @@
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
 import type { Priority } from '../db/types'
-import { PRIORITY_STYLES } from '../lib/colors'
 
-/** Round task checkbox. The ring color shows priority. */
+/** Rounded-square checkbox that fills with the time-of-day accent color. */
 export function Checkbox({
   checked,
-  priority,
   onToggle,
   label,
   small,
 }: {
   checked: boolean
-  priority: Priority
+  /** Kept for callers; priority is shown as a tag on the row instead. */
+  priority?: Priority
   onToggle: () => void
   label: string
   small?: boolean
 }) {
-  const style = PRIORITY_STYLES[priority]
   return (
     <button
       type="button"
@@ -29,18 +27,25 @@ export function Checkbox({
         onToggle()
       }}
       // Larger invisible hit area for fingers.
-      className="-m-2 shrink-0 p-2"
+      className="group/check -m-2 shrink-0 p-2"
     >
       <span
         className={clsx(
-          'flex items-center justify-center rounded-full border-[1.5px] transition-colors',
-          small ? 'size-4' : 'size-5',
+          'flex items-center justify-center border-[1.5px] transition-all duration-200',
+          small ? 'size-4 rounded-[5px]' : 'size-[19px] rounded-[7px]',
           checked
-            ? clsx(style.fill, 'animate-[check-pop_220ms_ease-out] border-transparent')
-            : clsx(style.ring, 'hover:bg-sunken'),
+            ? 'animate-[check-pop_260ms_ease-out] border-transparent bg-accent'
+            : 'border-faint group-hover/check:border-accent group-hover/check:bg-accent-soft',
         )}
       >
-        {checked && <Check className={clsx('text-white', small ? 'size-2.5' : 'size-3')} strokeWidth={3.5} />}
+        <Check
+          className={clsx(
+            'text-accent-text transition-opacity',
+            small ? 'size-2.5' : 'size-3',
+            checked ? 'opacity-100' : 'opacity-0 group-hover/check:opacity-60 group-hover/check:text-accent',
+          )}
+          strokeWidth={3.5}
+        />
       </span>
     </button>
   )

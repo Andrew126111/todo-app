@@ -7,18 +7,22 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fbf8f4" />
     <title>Todo</title>
     <script>
-      // Apply the saved theme before the page paints, so there's no flash.
+      // Apply the time-of-day look before the page paints (mirrors src/lib/theme.ts).
       ;(function () {
         try {
-          var pref = localStorage.getItem('theme') || 'system'
-          var dark =
-            pref === 'dark' ||
-            (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          if (dark) document.documentElement.classList.add('dark')
+          var pref = localStorage.getItem('theme') || 'sky'
+          var h = new Date().getHours()
+          var real = h >= 5 && h < 10 ? 'morning' : h >= 10 && h < 14 ? 'midday' : h >= 14 && h < 17 ? 'afternoon' : h >= 17 && h < 20 ? 'evening' : 'night'
+          var osDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var phase =
+            pref === 'dark' || (pref === 'system' && osDark) ? 'night'
+            : (pref === 'light' || pref === 'system') && real === 'night' ? 'evening'
+            : real
+          document.documentElement.dataset.phase = phase
+          if (phase === 'night') document.documentElement.classList.add('dark')
         } catch (e) {}
       })()
     </script>

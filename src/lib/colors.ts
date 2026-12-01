@@ -23,8 +23,9 @@ export function nextListColor(used: string[]): ListColor {
   return names.find((c) => !used.includes(c)) ?? names[used.length % names.length]
 }
 
+/** Priority is shown as a word tag, not a colored ring. 3 (normal) shows no tag. */
 export const PRIORITY_STYLES = {
-  1: { label: 'Urgent', ring: 'border-red-500', fill: 'bg-red-500', text: 'text-red-500' },
-  2: { label: 'High', ring: 'border-amber-500', fill: 'bg-amber-500', text: 'text-amber-500' },
-  3: { label: 'Normal', ring: 'border-faint', fill: 'bg-muted', text: 'text-muted' },
+  1: { label: 'Must', tag: 'bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300', fill: 'bg-rose-500', text: 'text-rose-500' },
+  2: { label: 'Should', tag: 'bg-amber-500/15 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200', fill: 'bg-amber-500', text: 'text-amber-500' },
+  3: { label: 'Normal', tag: '', fill: 'bg-faint', text: 'text-muted' },
 } as const

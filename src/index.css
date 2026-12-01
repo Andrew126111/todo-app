@@ -3,32 +3,85 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Design tokens. Components use these through Tailwind classes like
-   bg-surface, text-muted, border-line, bg-accent. Dark mode swaps the values. */
+   bg-surface, text-muted, border-line, bg-accent.
+   The look follows the sky: <html data-phase="..."> sets the sky and accent colors
+   for the time of day, and the night phase (.dark) is the "Aurora" theme. */
 :root {
-  --app-bg: #fbfaf8;
+  --app-bg: #fbf8f4;
   --app-surface: #ffffff;
-  --app-sunken: #f3f2ef;
-  --app-text: #1c1b1a;
-  --app-muted: #77736d;
-  --app-faint: #a8a39c;
-  --app-line: #e8e5e0;
-  --app-accent: #4f5bd5;
-  --app-accent-soft: #eceefb;
-  --app-accent-text: #ffffff;
+  --app-sunken: #f4efe8;
+  --app-text: #2a2420;
+  --app-muted: #85796e;
+  --app-faint: #b5a99c;
+  --app-line: #ece3d8;
+  --app-rail: #2a2420;
+  --app-rail-text: #a8998a;
   color-scheme: light;
+
+  /* midday (default) */
+  --sky-top: #8cc4ef;
+  --sky-bottom: #d4e9f8;
+  --sky-ink: #0e3a5c;
+  --sky-orb: #fff7d6;
+  --sky-cloud: #e8f3fb;
+  --app-accent: #2f7fc4;
+  --app-accent-soft: #e3effa;
+  --app-accent-text: #ffffff;
 }
 
-.dark {
-  --app-bg: #141416;
-  --app-surface: #1c1c1f;
-  --app-sunken: #232327;
-  --app-text: #ececec;
-  --app-muted: #9a9aa1;
-  --app-faint: #67676e;
-  --app-line: #2c2c31;
-  --app-accent: #8b94f0;
-  --app-accent-soft: #262a45;
-  --app-accent-text: #101018;
+[data-phase='morning'] {
+  --sky-top: #f4ae8c;
+  --sky-bottom: #fbdcc4;
+  --sky-ink: #5b2a12;
+  --sky-orb: #fde7c8;
+  --sky-cloud: #f9e3d2;
+  --app-accent: #d9683e;
+  --app-accent-soft: #fbe7dd;
+  --app-accent-text: #ffffff;
+}
+
+[data-phase='afternoon'] {
+  --sky-top: #efb04a;
+  --sky-bottom: #f8dc9f;
+  --sky-ink: #573306;
+  --sky-orb: #fdecc4;
+  --sky-cloud: #f9e3b4;
+  --app-accent: #d88a19;
+  --app-accent-soft: #fbefd8;
+  --app-accent-text: #2a1a04;
+}
+
+[data-phase='evening'] {
+  --sky-top: #a27bc6;
+  --sky-bottom: #f1b5a6;
+  --sky-ink: #3a1748;
+  --sky-orb: #ffd9b3;
+  --sky-cloud: #e8bfc8;
+  --app-accent: #9150b4;
+  --app-accent-soft: #f2e5f7;
+  --app-accent-text: #ffffff;
+}
+
+/* Night: the Aurora theme. */
+.dark,
+[data-phase='night'] {
+  --app-bg: #0d0f1c;
+  --app-surface: #161a33;
+  --app-sunken: #1c2042;
+  --app-text: #eceefe;
+  --app-muted: #9ea3d6;
+  --app-faint: #5e6394;
+  --app-line: #272c55;
+  --app-rail: #090b16;
+  --app-rail-text: #6f74a8;
+  --sky-top: #141838;
+  --sky-bottom: #1f2550;
+  --sky-ink: #e6e8ff;
+  --sky-orb: #e9e6d4;
+  --sky-cloud: #2a3066;
+  --app-accent: #a99cff;
+  --app-accent-soft: #272a5c;
+  --app-accent-text: #17133d;
   color-scheme: dark;
 }
 
@@ -40,11 +93,15 @@
   --color-muted: var(--app-muted);
   --color-faint: var(--app-faint);
   --color-line: var(--app-line);
+  --color-rail: var(--app-rail);
+  --color-rail-text: var(--app-rail-text);
   --color-accent: var(--app-accent);
   --color-accent-soft: var(--app-accent-soft);
   --color-accent-text: var(--app-accent-text);
+  --color-sky-ink: var(--sky-ink);
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
 }
 
 html,
@@ -58,12 +115,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Smooth theme switching, but never animate on first paint. */
+/* Smooth color change when the sky changes, but never animate on first paint. */
 .theme-ready body,
-.theme-ready body * {
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+.theme-ready .sky {
+  transition: background-color 800ms ease;
 }
 
 @keyframes toast-in {
@@ -100,5 +155,17 @@ body {
   *,
   ::backdrop {
     animation: none !important;
+  }
+}
+
+@keyframes aurora-drift {
+  50% {
+    transform: translate(40px, 24px) scale(1.08);
+  }
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
   }
 }

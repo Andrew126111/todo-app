@@ -1,7 +1,7 @@
 import { ChevronRight, Hash } from 'lucide-react'
 import { Link } from 'react-router'
 import { NewListForm } from '../components/NewListForm'
-import { PageHeader } from '../components/PageHeader'
+import { Page } from '../components/Page'
 import { allTags, countOpenByList } from '../db/selectors'
 import { useData } from '../hooks/DataContext'
 import { colorHex } from '../lib/colors'
@@ -13,8 +13,7 @@ export function Lists() {
   const tags = allTags(tasks)
 
   return (
-    <>
-      <PageHeader title="Lists" />
+    <Page title="Lists">
       <ul className="mb-8 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {lists.map((list) => (
           <li key={list.id}>
@@ -48,6 +47,6 @@ export function Lists() {
           </div>
         </>
       )}
-    </>
+    </Page>
   )
 }

@@ -7,7 +7,7 @@ import { describeRecurrence } from '../db/recurrence'
 import { subtasksOf } from '../db/selectors'
 import { useData } from '../hooks/DataContext'
 import { useOpenTask } from '../hooks/useOpenTask'
-import { colorHex } from '../lib/colors'
+import { PRIORITY_STYLES, colorHex } from '../lib/colors'
 import { formatDueDate, formatTime } from '../lib/dates'
 import { completeWithUndo } from '../lib/taskActions'
 import { useToday } from '../lib/useToday'
@@ -84,7 +84,7 @@ export function TaskItem({ task, hideList, hideDate }: { task: Task } & TaskItem
   }
   if (list && !hideList) {
     meta.push(
-      <span key="list" className="ml-auto flex items-center gap-1.5">
+      <span key="list" className="flex items-center gap-1.5">
         <span className="size-2 rounded-full" style={{ backgroundColor: colorHex(list.color) }} />
         {list.name}
       </span>,
@@ -94,14 +94,16 @@ export function TaskItem({ task, hideList, hideDate }: { task: Task } & TaskItem
   return (
     <li
       className={clsx(
-        'group flex items-start gap-3 border-b border-line py-3 transition-opacity duration-300',
-        completing && 'opacity-50',
+        'group flex items-start gap-3 rounded-2xl px-3.5 py-3 transition-all duration-300',
+        done
+          ? 'bg-transparent'
+          : 'border border-line bg-surface hover:border-faint/60 hover:shadow-sm dark:bg-surface/70 dark:backdrop-blur-sm',
+        completing && 'scale-[0.99] opacity-50',
       )}
     >
       <div className="pt-px">
         <Checkbox
           checked={checked}
-          priority={task.priority}
           onToggle={toggle}
           label={done ? `Mark "${task.title}" as not done` : `Complete "${task.title}"`}
         />
@@ -111,13 +113,25 @@ export function TaskItem({ task, hideList, hideDate }: { task: Task } & TaskItem
         onClick={() => openTask(task.id)}
         className="min-w-0 flex-1 text-left"
       >
-        <div
-          className={clsx(
-            'text-[15px] leading-snug break-words',
-            checked && 'text-muted line-through decoration-faint',
+        <div className="flex items-start gap-2">
+          <span
+            className={clsx(
+              'min-w-0 flex-1 text-[15px] leading-snug break-words',
+              checked && 'text-muted line-through decoration-faint',
+            )}
+          >
+            {task.title}
+          </span>
+          {task.priority < 3 && !checked && (
+            <span
+              className={clsx(
+                'mt-px shrink-0 rounded-md px-1.5 py-px text-[11px] font-medium',
+                PRIORITY_STYLES[task.priority].tag,
+              )}
+            >
+              {PRIORITY_STYLES[task.priority].label}
+            </span>
           )}
-        >
-          {task.title}
         </div>
         {meta.length > 0 && (
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
@@ -131,7 +145,7 @@ export function TaskItem({ task, hideList, hideDate }: { task: Task } & TaskItem
 
 export function TaskList({ tasks, ...options }: { tasks: Task[] } & TaskItemOptions) {
   return (
-    <ul>
+    <ul className="flex flex-col gap-2">
       {tasks.map((t) => (
         <TaskItem key={t.id} task={t} {...options} />
       ))}
