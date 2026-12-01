@@ -33,7 +33,7 @@ create table public.tasks (
   priority smallint not null default 3 check (priority between 1 and 3),
   due_date date,
   due_time time,
-  recurrence text,
+  recurrence jsonb,
   estimate_minutes int check (estimate_minutes > 0),
   effort text check (effort in ('easy', 'medium', 'hard')),
   parent_id uuid references public.tasks (id) on delete cascade,

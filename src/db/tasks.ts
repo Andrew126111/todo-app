@@ -1,6 +1,8 @@
 import { monotonicNow } from '../lib/clock'
+import { todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { db } from './db'
+import { nextDueDate } from './recurrence'
 import type { List, Task, TaskEvent, TaskEventType } from './types'
 
 /**
@@ -21,7 +23,7 @@ function event(taskId: string, type: TaskEventType, at: string, data?: TaskEvent
   return { id: newId(), taskId, type, at, ...(data && { data }) }
 }
 
-export async function createTask(input: NewTask): Promise<Task> {
+export async function createTask(input: NewTask, eventData?: TaskEvent['data']): Promise<Task> {
   const title = input.title.trim()
   if (!title) throw new Error('Task title cannot be empty')
   const at = now()
@@ -49,7 +51,7 @@ export async function createTask(input: NewTask): Promise<Task> {
   }
   await db.transaction('rw', db.tasks, db.taskEvents, async () => {
     await db.tasks.add(task)
-    await db.taskEvents.add(event(task.id, 'created', at, { dueDate: task.dueDate }))
+    await db.taskEvents.add(event(task.id, 'created', at, { dueDate: task.dueDate, ...eventData }))
   })
   return task
 }
@@ -92,26 +94,97 @@ export async function updateTask(id: string, changes: TaskChanges): Promise<Task
   })
 }
 
-export function completeTask(id: string) {
-  return setStatus(id, 'done', 'completed')
+export interface CompleteResult {
+  task: Task
+  /** The next occurrence created for a recurring task, if any. */
+  next: Task | null
+}
+
+/**
+ * Marks a task done. For a recurring task, also creates the next occurrence
+ * (with fresh copies of its subtasks), so each completion stays in the history.
+ */
+export async function completeTask(
+  id: string,
+  options: { today?: string } = {},
+): Promise<CompleteResult> {
+  return db.transaction('rw', db.tasks, db.taskEvents, async () => {
+    const before = await getExisting(id)
+    const task = await setStatus(id, 'done', 'completed')
+    if (before.status === 'done' || !before.recurrence || before.parentId) {
+      return { task, next: null }
+    }
+
+    const today = options.today ?? todayISO()
+    const next = await createTask(
+      {
+        ...copyableFields(before),
+        dueDate: nextDueDate(before.recurrence, before.dueDate ?? today, today),
+      },
+      { recurringFrom: id },
+    )
+    const subtasks = await db.tasks.where('parentId').equals(id).toArray()
+    for (const sub of subtasks.filter((s) => !s.deletedAt)) {
+      await createTask({ ...copyableFields(sub), parentId: next.id })
+    }
+    return { task, next }
+  })
+}
+
+/**
+ * Undoes a completion that just happened: reopens the task and removes the
+ * next occurrence it created, as if neither happened.
+ */
+export async function undoComplete(result: CompleteResult): Promise<void> {
+  await db.transaction('rw', db.tasks, db.taskEvents, async () => {
+    await reopenTask(result.task.id)
+    if (result.next) await discardTask(result.next.id)
+  })
 }
 
 export function reopenTask(id: string) {
   return setStatus(id, 'open', 'reopened')
 }
 
-/** Soft delete: the task is hidden but kept, so it can be restored and its history stays intact. */
-export function deleteTask(id: string) {
-  return mutate(id, 'deleted', (task, at) => (task.deletedAt ? null : { ...task, deletedAt: at }))
+/**
+ * Soft delete: the task (and its subtasks) are hidden but kept,
+ * so they can be restored and their history stays intact.
+ */
+export async function deleteTask(id: string): Promise<Task> {
+  return db.transaction('rw', db.tasks, db.taskEvents, async () => {
+    const task = await getExisting(id)
+    if (task.deletedAt) return task
+    const at = now()
+    const children = await db.tasks.where('parentId').equals(id).toArray()
+    for (const t of [task, ...children.filter((c) => !c.deletedAt)]) {
+      await db.tasks.put({ ...t, deletedAt: at, updatedAt: at })
+      await db.taskEvents.add(event(t.id, 'deleted', at))
+    }
+    return { ...task, deletedAt: at, updatedAt: at }
+  })
 }
 
-export function restoreTask(id: string) {
-  return mutate(id, 'restored', (task) => (task.deletedAt ? { ...task, deletedAt: null } : null))
+/** Restores a deleted task along with the subtasks that were deleted with it. */
+export async function restoreTask(id: string): Promise<Task> {
+  return db.transaction('rw', db.tasks, db.taskEvents, async () => {
+    const task = await getExisting(id)
+    if (!task.deletedAt) return task
+    const at = now()
+    const children = await db.tasks.where('parentId').equals(id).toArray()
+    const deletedTogether = children.filter((c) => c.deletedAt === task.deletedAt)
+    for (const t of [task, ...deletedTogether]) {
+      await db.tasks.put({ ...t, deletedAt: null, updatedAt: at })
+      await db.taskEvents.add(event(t.id, 'restored', at))
+    }
+    return { ...task, deletedAt: null, updatedAt: at }
+  })
 }
 
 export function getTaskEvents(taskId: string): Promise<TaskEvent[]> {
   return db.taskEvents.where('[taskId+at]').between([taskId, ''], [taskId, '￿']).toArray()
 }
+
+// ---------- Lists ----------
 
 export async function createList(name: string, color: string): Promise<List> {
   const trimmed = name.trim()
@@ -130,30 +203,64 @@ export async function createList(name: string, color: string): Promise<List> {
   return list
 }
 
-function setStatus(id: string, status: Task['status'], type: TaskEventType) {
-  return mutate(id, type, (task, at) =>
-    task.status === status
-      ? null
-      : { ...task, status, completedAt: status === 'done' ? at : null },
-  )
+export async function updateList(id: string, changes: Partial<Pick<List, 'name' | 'color'>>) {
+  if (changes.name !== undefined) {
+    changes = { ...changes, name: changes.name.trim() }
+    if (!changes.name) throw new Error('List name cannot be empty')
+  }
+  await db.lists.update(id, { ...changes, updatedAt: now() })
 }
 
-/** Applies a change and records one event. `apply` returns null when nothing should change. */
-async function mutate(
-  id: string,
-  type: TaskEventType,
-  apply: (task: Task, at: string) => Task | null,
-): Promise<Task> {
+/** Deletes a list. Its open tasks move to the Inbox rather than disappearing. */
+export async function deleteList(id: string): Promise<void> {
+  await db.transaction('rw', db.lists, db.tasks, db.taskEvents, async () => {
+    const tasks = await db.tasks.where('listId').equals(id).toArray()
+    for (const t of tasks) await updateTask(t.id, { listId: null })
+    const at = now()
+    await db.lists.update(id, { deletedAt: at, updatedAt: at })
+  })
+}
+
+// ---------- helpers ----------
+
+async function setStatus(id: string, status: Task['status'], type: TaskEventType): Promise<Task> {
   return db.transaction('rw', db.tasks, db.taskEvents, async () => {
     const task = await getExisting(id)
+    if (task.status === status) return task
     const at = now()
-    const next = apply(task, at)
-    if (!next) return task
-    const updated = { ...next, updatedAt: at }
+    const updated: Task = {
+      ...task,
+      status,
+      completedAt: status === 'done' ? at : null,
+      updatedAt: at,
+    }
     await db.tasks.put(updated)
     await db.taskEvents.add(event(id, type, at))
     return updated
   })
+}
+
+/** Permanently removes a task, its subtasks and their history. Only used by undo. */
+async function discardTask(id: string) {
+  const children = await db.tasks.where('parentId').equals(id).primaryKeys()
+  const ids = [id, ...children]
+  await db.taskEvents.where('taskId').anyOf(ids).delete()
+  await db.tasks.bulkDelete(ids)
+}
+
+function copyableFields(t: Task): NewTask {
+  return {
+    title: t.title,
+    notes: t.notes,
+    listId: t.listId,
+    tags: [...t.tags],
+    priority: t.priority,
+    dueTime: t.dueTime,
+    recurrence: t.recurrence,
+    estimateMinutes: t.estimateMinutes,
+    effort: t.effort,
+    order: t.order,
+  }
 }
 
 async function getExisting(id: string): Promise<Task> {
@@ -163,8 +270,9 @@ async function getExisting(id: string): Promise<Task> {
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((v, i) => v === b[i])
+  if (a === b) return true
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    return JSON.stringify(a) === JSON.stringify(b)
   }
-  return a === b
+  return false
 }

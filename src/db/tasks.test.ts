@@ -3,10 +3,13 @@ import { db } from './db'
 import {
   completeTask,
   createTask,
+  createList,
+  deleteList,
   deleteTask,
   getTaskEvents,
   reopenTask,
   restoreTask,
+  undoComplete,
   updateTask,
 } from './tasks'
 
@@ -90,7 +93,7 @@ describe('status changes', () => {
   it('completes and reopens a task', async () => {
     const task = await createTask({ title: 'Laundry' })
 
-    const done = await completeTask(task.id)
+    const { task: done } = await completeTask(task.id)
     expect(done.status).toBe('done')
     expect(done.completedAt).not.toBeNull()
 
@@ -122,5 +125,70 @@ describe('status changes', () => {
 
   it('throws for a task that does not exist', async () => {
     await expect(completeTask('missing')).rejects.toThrow('not found')
+  })
+})
+
+describe('recurring tasks', () => {
+  const weekly = { freq: 'week' as const, interval: 1 }
+
+  it('creates the next occurrence with fresh subtasks', async () => {
+    const task = await createTask({ title: 'Weekly review', dueDate: '2026-12-01', recurrence: weekly })
+    await createTask({ title: 'Check calendar', parentId: task.id })
+
+    const { next } = await completeTask(task.id, { today: '2026-12-01' })
+
+    expect(next).toMatchObject({ title: 'Weekly review', dueDate: '2026-12-08', status: 'open' })
+    const nextSubs = await db.tasks.where('parentId').equals(next!.id).toArray()
+    expect(nextSubs.map((s) => [s.title, s.status])).toEqual([['Check calendar', 'open']])
+    const created = (await getTaskEvents(next!.id))[0]
+    expect(created.data).toMatchObject({ recurringFrom: task.id })
+  })
+
+  it('undo reopens the task and removes the next occurrence entirely', async () => {
+    const task = await createTask({ title: 'Gym', dueDate: '2026-12-01', recurrence: weekly })
+    await createTask({ title: 'Stretch', parentId: task.id })
+    const result = await completeTask(task.id, { today: '2026-12-01' })
+
+    await undoComplete(result)
+
+    expect((await db.tasks.get(task.id))?.status).toBe('open')
+    expect(await db.tasks.get(result.next!.id)).toBeUndefined()
+    // Only the original task and its one subtask remain.
+    expect(await db.tasks.count()).toBe(2)
+    expect(await db.taskEvents.where('taskId').equals(result.next!.id).count()).toBe(0)
+  })
+
+  it('does not repeat subtasks on their own', async () => {
+    const parent = await createTask({ title: 'Parent' })
+    const sub = await createTask({ title: 'Sub', parentId: parent.id, recurrence: weekly })
+    expect((await completeTask(sub.id)).next).toBeNull()
+  })
+})
+
+describe('subtasks and lists', () => {
+  it('deleting a task deletes its subtasks, and restoring brings them back', async () => {
+    const parent = await createTask({ title: 'Move apartments' })
+    const a = await createTask({ title: 'Pack', parentId: parent.id })
+    const b = await createTask({ title: 'Book truck', parentId: parent.id })
+    await deleteTask(b.id) // deleted separately, earlier
+
+    await deleteTask(parent.id)
+    expect((await db.tasks.get(a.id))?.deletedAt).not.toBeNull()
+
+    await restoreTask(parent.id)
+    expect((await db.tasks.get(a.id))?.deletedAt).toBeNull()
+    // b was deleted on its own before, so it stays deleted.
+    expect((await db.tasks.get(b.id))?.deletedAt).not.toBeNull()
+  })
+
+  it('deleting a list moves its tasks to the Inbox', async () => {
+    const list = await createList('School', 'blue')
+    const task = await createTask({ title: 'Essay', listId: list.id })
+
+    await deleteList(list.id)
+
+    expect((await db.lists.get(list.id))?.deletedAt).not.toBeNull()
+    expect((await db.tasks.get(task.id))?.listId).toBeNull()
+    expect(await eventTypes(task.id)).toEqual(['created', 'edited'])
   })
 })

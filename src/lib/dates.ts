@@ -23,6 +23,32 @@ export function addDays(d: Date, days: number): Date {
   return copy
 }
 
+/** Short relative label for a due date: "Today", "Tomorrow", "Yesterday", "Fri", or "Dec 12". */
+export function formatDueDate(dueISO: string, todayISOValue: string): string {
+  const due = fromISODate(dueISO)
+  const today = fromISODate(todayISOValue)
+  const diff = Math.round((due.getTime() - today.getTime()) / 86_400_000)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Tomorrow'
+  if (diff === -1) return 'Yesterday'
+  if (diff > 1 && diff < 7) return due.toLocaleDateString(undefined, { weekday: 'long' })
+  const sameYear = due.getFullYear() === today.getFullYear()
+  return due.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  })
+}
+
+/** "18:30" → "6:30 PM" in the user's locale. */
+export function formatTime(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
 /** "Tue Dec 1" */
 export function formatShortDate(d: Date): string {
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })

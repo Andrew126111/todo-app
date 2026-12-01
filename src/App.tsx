@@ -3,10 +3,12 @@ import { Layout } from './components/Layout'
 import { Focus } from './pages/Focus'
 import { Inbox } from './pages/Inbox'
 import { Insights } from './pages/Insights'
+import { ListPage } from './pages/ListPage'
 import { Lists } from './pages/Lists'
 import { More } from './pages/More'
 import { NotFound } from './pages/NotFound'
 import { Settings } from './pages/Settings'
+import { TagPage } from './pages/TagPage'
 import { Today } from './pages/Today'
 import { Upcoming } from './pages/Upcoming'
 
@@ -20,6 +22,8 @@ export default function App() {
           <Route path="inbox" element={<Inbox />} />
           <Route path="upcoming" element={<Upcoming />} />
           <Route path="lists" element={<Lists />} />
+          <Route path="lists/:listId" element={<ListPage />} />
+          <Route path="tags/:tag" element={<TagPage />} />
           <Route path="focus" element={<Focus />} />
           <Route path="insights" element={<Insights />} />
           <Route path="settings" element={<Settings />} />

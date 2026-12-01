@@ -1,5 +1,9 @@
 /** Timestamps are ISO-8601 UTC strings. Calendar dates are local YYYY-MM-DD strings. */
 
+import type { Recurrence } from './recurrence'
+
+export type { Recurrence }
+
 export type Priority = 1 | 2 | 3
 export type Effort = 'easy' | 'medium' | 'hard'
 export type TaskStatus = 'open' | 'done'
@@ -16,8 +20,7 @@ export interface Task {
   dueDate: string | null
   /** HH:mm, only meaningful with dueDate */
   dueTime: string | null
-  /** e.g. "every mon" (parsed in a later stage) */
-  recurrence: string | null
+  recurrence: Recurrence | null
   estimateMinutes: number | null
   effort: Effort | null
   /** set for subtasks */

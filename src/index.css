@@ -66,9 +66,39 @@ body {
     border-color 150ms ease;
 }
 
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes check-pop {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .theme-ready body,
   .theme-ready body * {
     transition: none !important;
+  }
+  *,
+  ::backdrop {
+    animation: none !important;
   }
 }

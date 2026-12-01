@@ -1,0 +1,107 @@
+import { toISODate } from '../lib/dates'
+import type { Task } from './types'
+
+/**
+ * Pure functions that pick which tasks each view shows.
+ * They take the full task array, so they're easy to test and reuse.
+ */
+
+const visible = (t: Task) => !t.deletedAt
+const topLevel = (t: Task) => !t.parentId
+const open = (t: Task) => t.status === 'open'
+
+/** Priority first, then tasks with a time (earliest first), then manual order. */
+function comparePriority(a: Task, b: Task): number {
+  return (
+    a.priority - b.priority ||
+    (a.dueTime ?? '99:99').localeCompare(b.dueTime ?? '99:99') ||
+    a.order - b.order
+  )
+}
+
+/** Earliest due date first (undated last), then by priority. */
+function compareDate(a: Task, b: Task): number {
+  return (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || comparePriority(a, b)
+}
+
+export function sortTasks(tasks: Task[]): Task[] {
+  return [...tasks].sort(comparePriority)
+}
+
+function sortByDateThenPriority(tasks: Task[]): Task[] {
+  return [...tasks].sort(compareDate)
+}
+
+export function inboxTasks(tasks: Task[]): Task[] {
+  return sortTasks(
+    tasks.filter((t) => visible(t) && topLevel(t) && open(t) && !t.listId && !t.dueDate),
+  )
+}
+
+export function todayTasks(tasks: Task[], today: string) {
+  const active = tasks.filter((t) => visible(t) && topLevel(t) && open(t) && t.dueDate)
+  return {
+    overdue: sortByDateThenPriority(active.filter((t) => t.dueDate! < today)),
+    today: sortTasks(active.filter((t) => t.dueDate === today)),
+  }
+}
+
+/** Tasks completed today (local time), most recent first. */
+export function doneToday(tasks: Task[], today: string): Task[] {
+  return tasks
+    .filter(
+      (t) =>
+        visible(t) &&
+        topLevel(t) &&
+        t.status === 'done' &&
+        t.completedAt &&
+        toISODate(new Date(t.completedAt)) === today,
+    )
+    .sort((a, b) => b.completedAt!.localeCompare(a.completedAt!))
+}
+
+/** Open tasks grouped by due date, for each of the given dates. */
+export function tasksByDate(tasks: Task[], dates: string[]): Map<string, Task[]> {
+  const wanted = new Set(dates)
+  const groups = new Map<string, Task[]>(dates.map((d) => [d, []]))
+  for (const t of tasks) {
+    if (visible(t) && topLevel(t) && open(t) && t.dueDate && wanted.has(t.dueDate)) {
+      groups.get(t.dueDate)!.push(t)
+    }
+  }
+  for (const [d, group] of groups) groups.set(d, sortTasks(group))
+  return groups
+}
+
+export function listTasks(tasks: Task[], listId: string): Task[] {
+  return sortByDateThenPriority(
+    tasks.filter((t) => visible(t) && topLevel(t) && open(t) && t.listId === listId),
+  )
+}
+
+export function tagTasks(tasks: Task[], tag: string): Task[] {
+  return sortByDateThenPriority(
+    tasks.filter((t) => visible(t) && topLevel(t) && open(t) && t.tags.includes(tag)),
+  )
+}
+
+export function subtasksOf(tasks: Task[], parentId: string): Task[] {
+  return tasks.filter((t) => visible(t) && t.parentId === parentId).sort((a, b) => a.order - b.order)
+}
+
+/** All tags in use on visible tasks, alphabetically. */
+export function allTags(tasks: Task[]): string[] {
+  const tags = new Set<string>()
+  for (const t of tasks) if (visible(t) && open(t)) t.tags.forEach((tag) => tags.add(tag))
+  return [...tags].sort((a, b) => a.localeCompare(b))
+}
+
+export function countOpenByList(tasks: Task[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const t of tasks) {
+    if (visible(t) && topLevel(t) && open(t) && t.listId) {
+      counts.set(t.listId, (counts.get(t.listId) ?? 0) + 1)
+    }
+  }
+  return counts
+}
