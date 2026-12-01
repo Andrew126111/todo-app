@@ -1,14 +1,16 @@
 import clsx from 'clsx'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, Plus } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { countOpenByList, inboxTasks, todayTasks } from '../db/selectors'
 import { useData } from '../hooks/DataContext'
 import { DataProvider } from '../hooks/DataProvider'
 import { colorHex } from '../lib/colors'
+import { openCapture } from '../lib/quickAdd'
 import { useTheme } from '../lib/theme'
 import { useToday } from '../lib/useToday'
 import { type NavItem, mobileTabs, primaryNav, settingsNav } from './nav'
 import { NewListForm } from './NewListForm'
+import { Capture } from './QuickAdd'
 import { TaskEditor } from './TaskEditor'
 import { Toaster } from './Toaster'
 
@@ -27,9 +29,11 @@ export function Layout() {
             </div>
           </div>
         </main>
+        <AddButton />
         <BottomTabs />
       </div>
       <TaskEditor />
+      <Capture />
       <Toaster />
     </DataProvider>
   )
@@ -54,6 +58,16 @@ function Sidebar() {
         <CheckCircle2 className="size-5 text-accent" strokeWidth={2.25} />
         Todo
       </div>
+
+      <button
+        type="button"
+        onClick={() => openCapture('quick')}
+        className="mb-4 flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft"
+      >
+        <Plus className="size-4" strokeWidth={2.5} />
+        <span className="flex-1 text-left">Add task</span>
+        <kbd className="rounded border border-line px-1.5 font-sans text-[11px] font-normal text-faint">N</kbd>
+      </button>
 
       <nav className="flex flex-col gap-0.5" aria-label="Main">
         {primaryNav.map((item) => (
@@ -118,6 +132,20 @@ function SidebarLink({
         </>
       )}
     </NavLink>
+  )
+}
+
+/** Floating + button on phones, above the tab bar. */
+function AddButton() {
+  return (
+    <button
+      type="button"
+      aria-label="Add task"
+      onClick={() => openCapture('quick')}
+      className="fixed right-5 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-accent text-accent-text shadow-lg shadow-accent/30 active:scale-95 md:hidden"
+    >
+      <Plus className="size-6" strokeWidth={2.5} />
+    </button>
   )
 }
 

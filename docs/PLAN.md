@@ -157,7 +157,7 @@ It combines two ideas:
 | Styling | Tailwind CSS | Consistent design, easy dark mode |
 | Backend | **Supabase** | Accounts, Postgres database, row-level security, and Edge Functions in one service; free tier |
 | Offline cache | Dexie (IndexedDB) | App works offline; changes sync to Supabase when online |
-| Date parsing | chrono-node | Understands "next fri 6pm" |
+| Date parsing | Own parser (`src/lib/parse.ts`) | Understands "next fri 6pm"; predictable rules, fully tested, no extra download |
 | Charts | Recharts | Simple React charts for Insights |
 | Animations | Framer Motion | Checkoffs, swipes |
 | PWA | vite-plugin-pwa | Home screen install + offline |
