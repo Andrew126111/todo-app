@@ -6,6 +6,7 @@ import { createTask } from '../db/tasks'
 import { toNewTask, useParsedInput } from '../hooks/useParsedInput'
 import type { PeakTime } from '../lib/prefs'
 import { usePrefs } from '../lib/prefs'
+import { PipArt } from './PipArt'
 import { ParsedPreview, SmartInput } from './SmartInput'
 
 const EXAMPLES = ['Call mom tomorrow 6pm', 'History essay fri !1 ~2h', 'Gym every mon and thu']
@@ -63,8 +64,11 @@ function Intro() {
   const [prefs, setPrefs] = usePrefs()
   return (
     <>
+      <PipArt pose="wave" size={72} breathe className="mb-3" />
       <h2 className="font-display text-4xl leading-tight">Welcome to Doable</h2>
-      <p className="mt-2 mb-4 text-muted">A calm place for everything on your mind, and help doing it one thing at a time.</p>
+      <p className="mt-2 mb-4 text-muted">
+        I’m Pip. This is a calm place for everything on your mind, and I’ll help you do it one thing at a time.
+      </p>
       <label className="mb-6 flex flex-col gap-1">
         <span className="text-sm font-medium">What should we call you?</span>
         <input

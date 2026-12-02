@@ -10,3 +10,5 @@ Supabase dashboard → Authentication → Emails (Templates tab):
 | Reset password | `Reset your Doable password` | `reset-password.html` |
 
 The sender name and address are set separately, under SMTP Settings.
+
+Pip's picture in the emails comes from the live site (`pwa-192x192.png`). If the site moves, update that address.

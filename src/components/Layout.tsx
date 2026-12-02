@@ -13,6 +13,7 @@ import { DailyLoop } from './DailyLoop'
 import { ErrorBoundary } from './ErrorBoundary'
 import { FocusOverlay } from './FocusOverlay'
 import { type NavItem, dockLeft, dockRight, isActive, railNav, settingsNav, accountNav } from './nav'
+import { PipArt } from './PipArt'
 import { Capture } from './QuickAdd'
 import { AuroraBackdrop } from './Sky'
 import { TaskEditor } from './TaskEditor'
@@ -126,15 +127,12 @@ function Tooltip({ children }: { children: React.ReactNode }) {
 }
 
 /** Small sun-over-horizon mark that takes the current accent color. */
+/** Pip, Doable's mascot, as the logo. Asleep at night. */
 function LogoMark() {
   const { phase } = useTheme()
   return (
-    <Link to="/today" aria-label="Home" className="flex size-11 items-center justify-center">
-      <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <circle cx="16" cy={phase === 'night' ? 13 : 15} r="7" fill="var(--app-accent)" />
-        <rect x="5" y="20" width="22" height="2.5" rx="1.25" fill="var(--app-rail-text)" />
-        <rect x="9" y="25" width="14" height="2.5" rx="1.25" fill="var(--app-rail-text)" opacity="0.6" />
-      </svg>
+    <Link to="/today" aria-label="Doable, go to Today" className="flex size-11 items-center justify-center">
+      <PipArt pose={phase === 'night' ? 'sleep' : 'idle'} size={34} feet={false} />
     </Link>
   )
 }

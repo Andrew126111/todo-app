@@ -1,12 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Doable's icon: Pip the bird, perched on the page under a warm sky. Matches src/components/PipArt.tsx. -->
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f4ae8c"/>
+      <stop offset="0" stop-color="#f2a184"/>
       <stop offset="1" stop-color="#efb04a"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#sky)"/>
-  <circle cx="256" cy="238" r="104" fill="#fdecc4"/>
-  <rect x="96" y="326" width="320" height="34" rx="17" fill="#2a2420"/>
-  <rect x="156" y="394" width="200" height="34" rx="17" fill="#2a2420" opacity="0.55"/>
+  <circle cx="404" cy="112" r="54" fill="#fdecc4" opacity="0.9"/>
+  <path d="M0 404h512v108H0z" fill="#fbf8f4"/>
+  <g transform="translate(110 116) scale(6)">
+    <path d="M8 31c-5-1-7-5-6-8 3 2 6 3 9 3z" fill="#e39a32"/>
+    <ellipse cx="26" cy="30" rx="17" ry="15" fill="#f6b94f" stroke="#e39a32" stroke-width="0.8"/>
+    <ellipse cx="29" cy="35" rx="10" ry="8.5" fill="#fde7b8"/>
+    <path d="M13 29c2-6 9-7 12-3-1 6-7 9-12 3z" fill="#e8a23c"/>
+    <path d="M27 15c-1-4 1-6 3-6-1 2 0 4 1 5z" fill="#e39a32"/>
+    <ellipse cx="36" cy="30" rx="3" ry="2" fill="#f4a3a0" opacity="0.75"/>
+    <path d="M40 24.5l6 2.3-6 2.4z" fill="#e8743b"/>
+    <circle cx="34" cy="24" r="3.2" fill="#2b2622"/>
+    <circle cx="35" cy="23" r="1.1" fill="#fff"/>
+    <path d="M22 44v4M30 44v4" stroke="#e8743b" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
 </svg>

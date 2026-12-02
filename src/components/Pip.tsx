@@ -3,6 +3,7 @@ import { doneToday, todayTasks } from '../db/selectors'
 import { useData } from '../hooks/DataContext'
 import { useHour } from '../lib/useHour'
 import { useToday } from '../lib/useToday'
+import { PipArt } from './PipArt'
 
 /**
  * Pip, a small bird that perches on the edge of every page.
@@ -127,51 +128,25 @@ export function Pip() {
         aria-label={sleeping ? 'Pip the bird is asleep. Tap to wake' : 'Pip the bird. Tap for a kind word'}
         className="pointer-events-auto block rounded-full outline-offset-2"
       >
-        <svg ref={svgRef} width="60" height="58" viewBox="0 0 52 50" aria-hidden className="overflow-visible drop-shadow-[0_2px_3px_rgb(0_0_0/0.12)]">
+        <PipArt
+          pose={sleeping ? 'sleep' : 'idle'}
+          breathe
+          svgRef={svgRef}
+          birdRef={birdRef}
+          pupilsRef={pupilsRef}
+          className="drop-shadow-[0_2px_3px_rgb(0_0_0/0.12)]"
+        >
           {/* Heart for finished tasks */}
           <g ref={heartRef} style={{ opacity: 0, transformBox: 'fill-box', transformOrigin: 'center' }}>
             <path d="M34 6c-1.6-2.4-5-1.4-5 1.2 0 2.3 3.2 4.3 5 5.6 1.8-1.3 5-3.3 5-5.6 0-2.6-3.4-3.6-5-1.2z" fill="#e8607a" />
           </g>
-
-          <g ref={birdRef} style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}>
-            <g className={sleeping ? 'pip-sleep' : 'pip-breathe'} style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}>
-              {/* Tail */}
-              <path d="M8 31c-5-1-7-5-6-8 3 2 6 3 9 3z" fill="#e39a32" />
-              {/* Body */}
-              <ellipse cx="26" cy="30" rx="17" ry="15" fill="#f6b94f" stroke="#e39a32" strokeWidth="0.8" />
-              {/* Belly */}
-              <ellipse cx="29" cy="35" rx="10" ry="8.5" fill="#fde7b8" />
-              {/* Wing */}
-              <path d="M13 29c2-6 9-7 12-3-1 6-7 9-12 3z" fill="#e8a23c" />
-              {/* Tuft */}
-              <path d="M27 15c-1-4 1-6 3-6-1 2 0 4 1 5z" fill="#e39a32" />
-              {/* Cheek */}
-              <ellipse cx="36" cy="30" rx="3" ry="2" fill="#f4a3a0" opacity="0.75" />
-              {/* Beak */}
-              <path d="M40 24.5l6 2.3-6 2.4z" fill="#e8743b" />
-
-              {sleeping ? (
-                <path d="M31 25c1.3 1.4 3.7 1.4 5 0" stroke="#2b2622" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-              ) : (
-                <g className="pip-blink" style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>
-                  <circle cx="34" cy="24" r="3.2" fill="#2b2622" />
-                  <g ref={pupilsRef} style={{ transition: 'transform 120ms ease-out' }}>
-                    <circle cx="35" cy="23" r="1.1" fill="#fff" />
-                  </g>
-                </g>
-              )}
-            </g>
-            {/* Feet, resting on the page edge */}
-            <path d="M22 44v4M30 44v4" stroke="#e8743b" strokeWidth="1.8" strokeLinecap="round" />
-          </g>
-
           {sleeping && (
             <g fill="currentColor" className="text-sky-ink" fontFamily="Georgia, serif" fontStyle="italic">
               <text x="40" y="12" fontSize="9" className="pip-z">z</text>
               <text x="45" y="5" fontSize="7" className="pip-z" style={{ animationDelay: '0.8s' }}>z</text>
             </g>
           )}
-        </svg>
+        </PipArt>
       </button>
     </div>
   )

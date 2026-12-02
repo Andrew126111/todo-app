@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { PipArt } from './PipArt'
 import { Check, Coffee, Minimize2, Pause, Play, Plus, Square, Timer } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { FocusSession } from '../db/types'
@@ -291,6 +292,7 @@ function BreakScreen({ focus, now }: { focus: ActiveFocus; now: number }) {
       </div>
 
       <div className="relative flex flex-1 flex-col items-center justify-center px-6 text-center">
+        <PipArt pose={over ? 'wave' : 'sleep'} size={64} breathe className="mb-3" />
         <p className="mb-2 font-display text-3xl leading-tight md:text-4xl">
           {over ? 'Break’s over' : focus.longBreak ? 'Nice work. Take a real rest.' : 'Round done. Take a breather.'}
         </p>

@@ -9,8 +9,6 @@ import {
   MousePointerClick,
   PenLine,
   Search,
-  Settings,
-  Sparkles,
   Sun,
   Timer,
   TrendingUp,
@@ -19,6 +17,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { endTour, goToStep, useTourStep } from '../lib/tour'
+import { PipArt } from './PipArt'
 
 interface Step {
   /** The page this step shows. */
@@ -33,9 +32,9 @@ interface Step {
 const STEPS: Step[] = [
   {
     route: '/today',
-    icon: <Sparkles className="size-5" />,
-    title: 'Let me show you around',
-    body: 'A quick look at what Doable can do. About a minute, and you can leave any time.',
+    icon: <PipArt pose="wave" size={40} feet={false} />,
+    title: 'Hi, I’m Pip!',
+    body: 'Let me show you around Doable. It takes about a minute, and you can leave any time.',
   },
   {
     route: '/today',
@@ -106,9 +105,9 @@ const STEPS: Step[] = [
   {
     route: '/settings',
     target: 'settings',
-    icon: <Settings className="size-5" />,
-    title: 'Make it yours',
-    body: 'Set your name, turn off anything you don’t need, or make the text larger. You can replay this tour from here.',
+    icon: <PipArt pose="happy" size={40} feet={false} />,
+    title: 'That’s it!',
+    body: 'Set your name, turn off anything you don’t need (even me), or make the text larger here. You can replay this tour from here too. Tap me on any page to say hi.',
   },
 ]
 
