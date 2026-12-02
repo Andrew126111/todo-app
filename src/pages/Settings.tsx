@@ -1,8 +1,9 @@
 import clsx from 'clsx'
-import { CloudSun, Download, Monitor, Moon, Sun, Trash2 } from 'lucide-react'
+import { ChevronRight, CloudSun, Download, UserRound, Monitor, Moon, Sun, Trash2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Page } from '../components/Page'
-import { SyncCard } from '../components/SyncCard'
+import { Link } from 'react-router'
+import { useSyncStatus } from '../sync/sync'
 import { deleteAll, exportAll } from '../lib/data'
 import { type PeakTime, usePrefs } from '../lib/prefs'
 import { showToast } from '../lib/toast'
@@ -57,7 +58,7 @@ export function Settings() {
       <Section title="Daily routine">
         <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
           <Toggle
-            label="Morning plan"
+            label="Plan my day each morning"
             description="Opens the first time you use the app each day, until your wrap-up time."
             checked={prefs.morningPlan}
             onChange={(morningPlan) => setPrefs({ morningPlan })}
@@ -191,8 +192,8 @@ export function Settings() {
         </div>
       </Section>
 
-      <Section title="Sync">
-        <SyncCard />
+      <Section title="Account">
+        <AccountLink />
       </Section>
 
       <Section title="Privacy and your data">
@@ -292,6 +293,28 @@ function PrivacyCard() {
         )}
       </div>
     </div>
+  )
+}
+
+function AccountLink() {
+  const status = useSyncStatus()
+  const signedIn = status.configured && status.state !== 'signed-out'
+  return (
+    <Link
+      to="/account"
+      className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5 hover:border-accent/40"
+    >
+      <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent">
+        <UserRound className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{signedIn ? status.email : 'Sign in to sync'}</span>
+        <span className="block text-xs text-muted">
+          {signedIn ? 'Syncing across your devices' : 'Optional: keep tasks the same on all your devices'}
+        </span>
+      </span>
+      <ChevronRight className="size-4 text-faint" />
+    </Link>
   )
 }
 

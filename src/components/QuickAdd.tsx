@@ -1,5 +1,6 @@
 import { CornerDownLeft, ListPlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { createTask } from '../db/tasks'
 import { useData } from '../hooks/DataContext'
 import { toNewTask, useParsedInput } from '../hooks/useParsedInput'
@@ -9,9 +10,10 @@ import { BrainDump } from './BrainDump'
 import { Sheet } from './Sheet'
 import { ParsedPreview, SmartInput } from './SmartInput'
 
-/** Global capture dialogs (quick add + brain dump) and the "N" shortcut. */
+/** Global capture dialogs (quick add + brain dump), the "N" shortcut, and "/" for search. */
 export function Capture() {
   const mode = useDialog()
+  const navigate = useNavigate()
 
   // The home-screen shortcut "Add a task" opens the app with ?add=1.
   useEffect(() => {
@@ -25,14 +27,20 @@ export function Capture() {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return
       if (isTyping(e.target) || document.querySelector('dialog[open]')) return
+      // "/" or Cmd/Ctrl+K: search.
+      if (e.key === '/' || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) {
+        e.preventDefault()
+        navigate('/search')
+        return
+      }
+      if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return
       e.preventDefault()
       openDialog('quick')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [navigate])
 
   return (
     <>

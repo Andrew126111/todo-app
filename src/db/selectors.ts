@@ -142,3 +142,39 @@ export function totalEstimate(tasks: Task[]): { minutes: number; estimated: numb
   }
   return { minutes, estimated }
 }
+
+/**
+ * Search across every task: title, notes, tags, list name, and the parent's title for steps.
+ * Every word typed must match somewhere. Open tasks first (soonest due), then done ones (most recent).
+ */
+export function searchTasks(
+  tasks: Task[],
+  lists: { id: string; name: string }[],
+  query: string,
+  options: { includeDone?: boolean } = {},
+): Task[] {
+  const words = query.toLowerCase().trim().replace(/^#/, '').split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  const listName = new Map(lists.map((l) => [l.id, l.name.toLowerCase()]))
+  const byId = new Map(tasks.map((t) => [t.id, t]))
+  const haystack = (t: Task) =>
+    [
+      t.title,
+      t.notes,
+      t.tags.map((tag) => `#${tag}`).join(' '),
+      t.listId ? listName.get(t.listId) : '',
+      t.parentId ? byId.get(t.parentId)?.title : '',
+    ]
+      .join('\n')
+      .toLowerCase()
+  const matches = tasks.filter(
+    (t) => visible(t) && (options.includeDone || open(t)) && words.every((w) => haystack(t).includes(w.replace(/^#/, ''))),
+  )
+  return matches.sort(
+    (a, b) =>
+      Number(a.status === 'done') - Number(b.status === 'done') ||
+      (a.status === 'done'
+        ? (b.completedAt ?? '').localeCompare(a.completedAt ?? '')
+        : compareDate(a, b)),
+  )
+}

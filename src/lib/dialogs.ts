@@ -10,6 +10,7 @@ export type DialogName =
   | 'review'
   | 'weekly'
   | 'schedule'
+  | 'welcome'
 
 let current: DialogName | null = null
 const listeners = new Set<() => void>()

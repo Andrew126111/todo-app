@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allTags, doneToday, inboxTasks, listTasks, staleTasks, tasksByDate, todayTasks } from './selectors'
+import { allTags, doneToday, inboxTasks, listTasks, searchTasks, staleTasks, tasksByDate, todayTasks } from './selectors'
 import type { Task } from './types'
 
 let n = 0
@@ -120,5 +120,34 @@ describe('staleTasks', () => {
       task({ title: 'old subtask', updatedAt: daysAgo(30), parentId: 'x' }),
     ]
     expect(titles(staleTasks(tasks, today, now))).toEqual(['older', 'old and long overdue', 'old'])
+  })
+})
+
+describe('searchTasks', () => {
+  const base = {
+    notes: '', listId: null, tags: [], priority: 3 as const, dueDate: null, dueTime: null, recurrence: null,
+    estimateMinutes: null, effort: null, parentId: null, blockedBy: [], status: 'open' as const, completedAt: null,
+    deletedAt: null, order: 0, createdAt: '', updatedAt: '',
+  }
+  const tasks = [
+    { ...base, id: 'a', title: 'Study chem chapter 5', listId: 'school', dueDate: '2026-12-05' },
+    { ...base, id: 'b', title: 'Buy milk', tags: ['errands'] },
+    { ...base, id: 'c', title: 'Flashcards', parentId: 'a', dueDate: '2026-12-03' },
+    { ...base, id: 'd', title: 'Chem lab report', status: 'done' as const, completedAt: '2026-12-01T10:00:00Z' },
+    { ...base, id: 'e', title: 'Old chem notes', deletedAt: '2026-12-01T10:00:00Z' },
+  ]
+  const lists = [{ id: 'school', name: 'School' }]
+  const ids = (q: string, includeDone = false) => searchTasks(tasks, lists, q, { includeDone }).map((t) => t.id)
+
+  it('matches every word across title, notes, tags, list and parent', () => {
+    expect(ids('chem')).toEqual(['c', 'a'])
+    expect(ids('school study')).toEqual(['a'])
+    expect(ids('#errands')).toEqual(['b'])
+    expect(ids('errands milk')).toEqual(['b'])
+    expect(ids('nothing here')).toEqual([])
+    expect(ids('  ')).toEqual([])
+  })
+  it('leaves out done tasks unless asked, and never shows deleted ones', () => {
+    expect(ids('chem', true)).toEqual(['c', 'a', 'd'])
   })
 })

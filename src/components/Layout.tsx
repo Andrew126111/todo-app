@@ -10,7 +10,7 @@ import { useToday } from '../lib/useToday'
 import { DailyLoop } from './DailyLoop'
 import { ErrorBoundary } from './ErrorBoundary'
 import { FocusOverlay } from './FocusOverlay'
-import { type NavItem, dockLeft, dockRight, isActive, railNav, settingsNav } from './nav'
+import { type NavItem, dockLeft, dockRight, isActive, railNav, settingsNav, accountNav } from './nav'
 import { Capture } from './QuickAdd'
 import { AuroraBackdrop } from './Sky'
 import { TaskEditor } from './TaskEditor'
@@ -77,6 +77,7 @@ function Rail() {
         <RailLink key={item.to} item={item} active={isActive(item, pathname)} count={counts[item.to]} />
       ))}
       <div className="mt-auto">
+        <RailLink item={accountNav} active={isActive(accountNav, pathname)} />
         <RailLink item={settingsNav} active={isActive(settingsNav, pathname)} />
       </div>
     </nav>

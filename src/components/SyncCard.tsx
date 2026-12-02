@@ -12,7 +12,7 @@ import {
   useSyncStatus,
 } from '../sync/sync'
 
-/** Settings → Sync: sign in, see sync status, sign out. */
+/** Account page: sign in, see sync status, sign out. */
 export function SyncCard() {
   const status = useSyncStatus()
 

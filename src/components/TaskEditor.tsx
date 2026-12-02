@@ -1,6 +1,8 @@
 import clsx from 'clsx'
 import {
   CalendarDays,
+  CalendarPlus,
+  ChevronRight,
   Clock,
   Flag,
   Gauge,
@@ -22,7 +24,8 @@ import type { Effort, Priority, Task } from '../db/types'
 import { useData } from '../hooks/DataContext'
 import { useOpenTask } from '../hooks/useOpenTask'
 import { PRIORITY_STYLES, colorHex } from '../lib/colors'
-import { addDays, fromISODate, toISODate } from '../lib/dates'
+import { addToCalendar } from '../lib/calendar'
+import { addDays, formatMinutes, fromISODate, toISODate } from '../lib/dates'
 import { suggestFocusMinutes } from '../lib/focusLength'
 import { startFocus } from '../lib/focusTimer'
 import { completeWithUndo, deleteWithUndo } from '../lib/taskActions'
@@ -71,6 +74,9 @@ function EditorBody({
   const today = useToday()
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes)
+  const [showDetails, setShowDetails] = useState(
+    () => !!(task.recurrence || task.tags.length || task.blockedBy.length || task.estimateMinutes || task.effort),
+  )
   const subtasks = subtasksOf(tasks, task.id)
   const parent = task.parentId ? tasks.find((t) => t.id === task.parentId) : undefined
   const done = task.status === 'done'
@@ -104,6 +110,17 @@ function EditorBody({
   const presetIndex = RECURRENCE_PRESETS.findIndex((p) => sameRecurrence(p.rule, task.recurrence))
   const nudge = breakdownReason(task, postponeCounts.get(task.id) ?? 0, subtasks.length)
   const effortHint = !task.effort && !done ? suggestEffort(task.title, task.listId, tasks, lists) : null
+
+  // Less-used fields stay folded away unless this task already uses them.
+  const detailSummary = [
+    task.recurrence && describeRecurrence(task.recurrence),
+    task.tags.length > 0 && task.tags.map((t) => `#${t}`).join(' '),
+    task.blockedBy.length > 0 && 'waiting',
+    task.estimateMinutes && formatMinutes(task.estimateMinutes),
+    task.effort,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   if (breakingDown) return <BreakDown task={task} onDone={() => setBreakingDown(false)} />
 
@@ -192,24 +209,15 @@ function EditorBody({
           </Field>
         )}
 
-        {!task.parentId && (
-          <Field icon={Repeat} label="Repeat">
-            <Select
-              value={task.recurrence ? (presetIndex >= 0 ? String(presetIndex) : 'custom') : ''}
-              onChange={setRecurrence}
-              label="Repeat"
-            >
-              <option value="">Doesn't repeat</option>
-              {RECURRENCE_PRESETS.map((p, i) => (
-                <option key={p.label} value={i}>
-                  {p.label}
-                </option>
-              ))}
-              {task.recurrence && presetIndex < 0 && (
-                <option value="custom">{describeRecurrence(task.recurrence)}</option>
-              )}
-            </Select>
-          </Field>
+        {task.dueDate && !done && (
+          <button
+            type="button"
+            onClick={() => addToCalendar(task)}
+            className="ml-[92px] flex w-fit sm:ml-[108px] items-center gap-1.5 rounded-lg py-1 text-xs font-medium text-accent hover:underline"
+          >
+            <CalendarPlus className="size-3.5" />
+            Add to calendar for a reminder
+          </button>
         )}
 
         {!task.parentId && (
@@ -252,6 +260,40 @@ function EditorBody({
             ))}
           </div>
         </Field>
+
+        <button
+          type="button"
+          aria-expanded={showDetails}
+          onClick={() => setShowDetails(!showDetails)}
+          className="mt-1 flex items-center gap-2 rounded-lg py-2 text-left text-sm text-muted hover:text-accent"
+        >
+          <ChevronRight className={clsx('size-4 transition-transform', showDetails && 'rotate-90')} />
+          {showDetails ? 'Fewer details' : 'More details'}
+          {!showDetails && detailSummary && <span className="truncate text-xs text-faint">{detailSummary}</span>}
+        </button>
+        {showDetails && (
+          <div className="flex flex-col gap-1">
+            {!task.parentId && (
+              <Field icon={Repeat} label="Repeat">
+                <Select
+                  value={task.recurrence ? (presetIndex >= 0 ? String(presetIndex) : 'custom') : ''}
+                  onChange={setRecurrence}
+                  label="Repeat"
+                >
+                  <option value="">Doesn't repeat</option>
+                  {RECURRENCE_PRESETS.map((p, i) => (
+                    <option key={p.label} value={i}>
+                      {p.label}
+                    </option>
+                  ))}
+                  {task.recurrence && presetIndex < 0 && (
+                    <option value="custom">{describeRecurrence(task.recurrence)}</option>
+                  )}
+                </Select>
+              </Field>
+            )}
+          </div>
+        )}
 
         <Field icon={Hash} label="Tags">
           <TagInput

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { Link } from 'react-router'
-import { Archive, ArrowRight, CalendarCheck, CalendarClock, Inbox, Moon, Split, Sun, Timer } from 'lucide-react'
+import { Archive, ArrowRight, CalendarCheck, Inbox, Moon, Split, Sun, Timer } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { AddTask } from '../components/AddTask'
 import { EmptyState } from '../components/EmptyState'
@@ -68,9 +68,9 @@ export function Today() {
 
   const snoozed = (key: string) => prefs.snoozed[key] === today
   const showReview = reviewDue(today, prefs.reviewDay, prefs.lastReviewWeek) && !snoozed('review')
-  const toBreakDown = [...overdue, ...dueToday].find(
+  // One "Not now" quiets break-down suggestions for the rest of the day.
+  const toBreakDown = !snoozed('breakdown') && [...overdue, ...dueToday].find(
     (t) =>
-      !snoozed(`breakdown:${t.id}`) &&
       breakdownReason(t, postponeCounts.get(t.id) ?? 0, subtasksOf(tasks, t.id).length),
   )
 
@@ -89,70 +89,59 @@ export function Today() {
           {done.length + left > 0 && <ProgressRing done={done.length} total={done.length + left} />}
           <SkyButton onClick={() => openDialog(evening ? 'evening' : 'morning')}>
             {evening ? <Moon className="size-4" /> : <Sun className="size-4" />}
-            <span className="hidden sm:inline">{evening ? 'Wrap up' : 'Morning plan'}</span>
+            <span className="hidden sm:inline">{evening ? 'Wrap up' : 'Plan my day'}</span>
           </SkyButton>
         </>
       }
       aside={<TodayAside />}
     >
-      {showWrap && (
-        <Card
-          icon={<Moon className="size-4" />}
-          text={
-            done.length
+      <TopCard
+        cards={[
+          showWrap && {
+            key: 'wrap',
+            icon: <Moon className="size-4" />,
+            text: done.length
               ? `You finished ${done.length} ${done.length === 1 ? 'task' : 'tasks'} today. Wrap up and set up tomorrow?`
-              : 'Wrap up your day and set up tomorrow?'
-          }
-          action="Wrap up"
-          onAction={() => openDialog('evening')}
-          onDismiss={() => setPrefs({ lastWrapDate: today })}
-        />
-      )}
-
-      {stale.length > 0 && (
-        <Card
-          icon={<Archive className="size-4" />}
-          text={`${stale.length} ${stale.length === 1 ? 'task hasn’t' : 'tasks haven’t'} been touched in 2+ weeks. Still want ${stale.length === 1 ? 'it' : 'them'}?`}
-          action="Review"
-          onAction={() => openDialog('review')}
-        />
-      )}
-
-      {showReview && (
-        <Card
-          icon={<CalendarCheck className="size-4" />}
-          text="Your weekly review is ready. About 2 minutes."
-          action="Start"
-          onAction={() => openDialog('weekly')}
-          onDismiss={() => snoozeCard('review', today)}
-        />
-      )}
-
-      {toBreakDown && (
-        <Card
-          icon={<Split className="size-4" />}
-          text={`“${toBreakDown.title}”: ${breakdownReason(toBreakDown, postponeCounts.get(toBreakDown.id) ?? 0, 0)}`}
-          action="Break it down"
-          onAction={() => openTask(toBreakDown.id, { breakdown: true })}
-          onDismiss={() => snoozeCard(`breakdown:${toBreakDown.id}`, today)}
-        />
-      )}
+              : 'Wrap up your day and set up tomorrow?',
+            action: 'Wrap up',
+            onAction: () => openDialog('evening'),
+            onDismiss: () => setPrefs({ lastWrapDate: today }),
+          },
+          showReview && {
+            key: 'review',
+            icon: <CalendarCheck className="size-4" />,
+            text: 'Your weekly review is ready. About 2 minutes.',
+            action: 'Start',
+            onAction: () => openDialog('weekly'),
+            onDismiss: () => snoozeCard('review', today),
+          },
+          toBreakDown && {
+            key: `breakdown:${toBreakDown.id}`,
+            icon: <Split className="size-4" />,
+            text: `“${toBreakDown.title}”: ${breakdownReason(toBreakDown, postponeCounts.get(toBreakDown.id) ?? 0, 0)}`,
+            action: 'Break it down',
+            onAction: () => openTask(toBreakDown.id, { breakdown: true }),
+            onDismiss: () => snoozeCard('breakdown', today),
+          },
+          stale.length > 0 &&
+            !snoozed('stale') && {
+              key: 'stale',
+              icon: <Archive className="size-4" />,
+              text: `${stale.length} ${stale.length === 1 ? 'task hasn’t' : 'tasks haven’t'} been touched in 2+ weeks. Still want ${stale.length === 1 ? 'it' : 'them'}?`,
+              action: 'Review',
+              onAction: () => openDialog('review'),
+              onDismiss: () => snoozeCard('stale', today),
+            },
+        ]}
+      />
 
       <div className="mb-7">
         <AddTask defaults={{ dueDate: today }} placeholder="Add a task for today" />
       </div>
 
       {left > 1 && (
-        <div className="-mt-3 mb-5 flex items-center justify-between gap-3">
+        <div className="-mt-3 mb-5 flex items-center gap-3">
           <SortToggle />
-          <button
-            type="button"
-            onClick={() => openDialog('schedule')}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
-          >
-            <CalendarClock className="size-3.5" />
-            Plan my day
-          </button>
         </div>
       )}
 
@@ -411,6 +400,26 @@ function ProgressRing({ done, total }: { done: number; total: number }) {
       </span>
     </div>
   )
+}
+
+interface CardProps {
+  key: string
+  icon: ReactNode
+  text: string
+  action: string
+  onAction: () => void
+  onDismiss?: () => void
+}
+
+/**
+ * Only the most useful suggestion shows at a time, so opening Today never means
+ * facing a stack of requests. Saying "Not now" lets the next one through.
+ */
+function TopCard({ cards }: { cards: (CardProps | false | null | undefined | 0)[] }) {
+  const card = cards.find((c): c is CardProps => !!c)
+  if (!card) return null
+  const { key, ...props } = card
+  return <Card key={key} {...props} />
 }
 
 function Card({

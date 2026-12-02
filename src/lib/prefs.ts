@@ -36,6 +36,8 @@ export interface Prefs {
   dayEndHour: number
   /** Show patterns and suggestions on Insights. History is always kept so they can come back. */
   insights: boolean
+  /** Saw (or skipped) the first-run welcome. */
+  welcomed: boolean
   /** Cards you said "Not now" to, and the date you did (they come back the next day). */
   snoozed: Record<string, string>
 }
@@ -61,6 +63,7 @@ const DEFAULTS: Prefs = {
   peakTime: null,
   dayEndHour: 22,
   insights: true,
+  welcomed: false,
   snoozed: {},
 }
 

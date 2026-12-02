@@ -27,8 +27,10 @@ export default function App() {
           <Route path="lists" element={page(() => import('./pages/Lists'), 'Lists')} />
           <Route path="lists/:listId" element={page(() => import('./pages/ListPage'), 'ListPage')} />
           <Route path="tags/:tag" element={page(() => import('./pages/TagPage'), 'TagPage')} />
+          <Route path="search" element={page(() => import('./pages/Search'), 'Search')} />
           <Route path="focus" element={page(() => import('./pages/Focus'), 'Focus')} />
           <Route path="insights" element={page(() => import('./pages/Insights'), 'Insights')} />
+          <Route path="account" element={page(() => import('./pages/Account'), 'Account')} />
           <Route path="settings" element={page(() => import('./pages/Settings'), 'Settings')} />
           <Route path="more" element={page(() => import('./pages/More'), 'More')} />
           <Route path="*" element={page(() => import('./pages/NotFound'), 'NotFound')} />

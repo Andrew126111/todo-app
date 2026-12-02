@@ -54,7 +54,7 @@ export function PlanDay({ onClose }: { onClose: () => void }) {
           <p className="text-sm text-muted">
             {late ? 'Your day is done, so this plans from 9 AM' : 'Suggestion for the rest of today'}
           </p>
-          <h2 className="text-xl font-semibold tracking-tight">Plan my day</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Order for today</h2>
         </div>
         <button
           type="button"

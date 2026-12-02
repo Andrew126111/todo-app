@@ -161,7 +161,7 @@ export async function signOut() {
 
 export async function sendPasswordReset(email: string) {
   const { error } = await client().auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + import.meta.env.BASE_URL + 'settings',
+    redirectTo: window.location.origin + import.meta.env.BASE_URL + 'account',
   })
   if (error) throw new Error(friendlyAuthError(error.message))
 }
