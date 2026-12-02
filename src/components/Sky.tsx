@@ -85,7 +85,7 @@ export function SkyHeader({
           <h1
             className={clsx(
               'font-display leading-[0.95] tracking-tight break-words',
-              hero ? 'text-[52px] md:text-[64px]' : 'text-[40px] md:text-[46px]',
+              hero ? 'text-[40px] md:text-[56px]' : 'text-[40px] md:text-[46px]',
             )}
           >
             {title}

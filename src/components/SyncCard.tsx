@@ -11,6 +11,7 @@ import {
   syncNow,
   useSyncStatus,
 } from '../sync/sync'
+import { getPrefs } from '../lib/prefs'
 
 /** Account page: sign in, see sync status, sign out. */
 export function SyncCard() {
@@ -117,6 +118,7 @@ function describe(status: SyncStatus): { icon: ReactNode; text: string; tone: 'o
 
 function SignInForm() {
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin')
+  const [name, setName] = useState(() => getPrefs().name)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -133,7 +135,7 @@ function SignInForm() {
     try {
       if (mode === 'signin') await signIn(email.trim(), password)
       else if (mode === 'signup') {
-        const needsConfirm = await signUp(email.trim(), password)
+        const needsConfirm = await signUp(email.trim(), password, name)
         if (needsConfirm) {
           setNotice('Almost there. Check your email for a confirmation link, then sign in here.')
           setMode('signin')
@@ -160,6 +162,9 @@ function SignInForm() {
             : 'Sign in to sync your tasks between your phone and computer.'}
       </p>
       <form onSubmit={submit} className="flex flex-col gap-2.5">
+        {mode === 'signup' && (
+          <Field label="Your name (optional)" type="text" value={name} onChange={setName} autoComplete="given-name" />
+        )}
         <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
         {mode !== 'reset' && (
           <Field

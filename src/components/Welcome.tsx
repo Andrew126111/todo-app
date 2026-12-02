@@ -55,10 +55,22 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 }
 
 function Intro() {
+  const [prefs, setPrefs] = usePrefs()
   return (
     <>
       <h2 className="font-display text-4xl leading-tight">Welcome</h2>
-      <p className="mt-2 mb-6 text-muted">A calm place for everything on your mind, and help doing it one thing at a time.</p>
+      <p className="mt-2 mb-4 text-muted">A calm place for everything on your mind, and help doing it one thing at a time.</p>
+      <label className="mb-6 flex flex-col gap-1">
+        <span className="text-sm font-medium">What should we call you?</span>
+        <input
+          value={prefs.name}
+          maxLength={40}
+          autoComplete="given-name"
+          placeholder="Your name (optional)"
+          onChange={(e) => setPrefs({ name: e.target.value })}
+          className="rounded-xl bg-sunken px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-accent/40"
+        />
+      </label>
       <ul className="flex flex-col gap-4">
         <Point icon={<Zap className="size-4" />} title="Get it out of your head">
           Tap + (or press N) and type. Sort it out later.

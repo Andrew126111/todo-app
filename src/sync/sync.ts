@@ -1,6 +1,7 @@
 import { type Session, type SupabaseClient, createClient } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
 import { onLocalChange } from '../db/db'
+import { getPrefs, setPrefs } from '../lib/prefs'
 import { pendingCount, prepareForAccount, syncOnce } from './engine'
 import { SupabaseRemote } from './remote'
 
@@ -99,8 +100,30 @@ async function onSession(next: Session | null) {
     return
   }
   setStatus({ email: next.user.email ?? null, state: 'idle' })
+  adoptName(next)
   await prepareForAccount(next.user.id)
   await syncNow()
+}
+
+/**
+ * Your name lives on your account, so every device greets you the same way.
+ * The account's name wins; a name set before signing in is saved to an account that has none.
+ */
+function adoptName(next: Session) {
+  const remote = typeof next.user.user_metadata?.name === 'string' ? next.user.user_metadata.name.trim() : ''
+  const local = getPrefs().name.trim()
+  if (remote && remote !== local) setPrefs({ name: remote })
+  else if (!remote && local) void supabase?.auth.updateUser({ data: { name: local } })
+}
+
+/** Saves the name used in greetings, on this device and (when signed in) on your account. */
+export async function saveName(name: string) {
+  const clean = name.trim().slice(0, 40)
+  setPrefs({ name: clean })
+  if (supabase && session) {
+    const { error } = await supabase.auth.updateUser({ data: { name: clean } })
+    if (error) throw new Error(friendlyAuthError(error.message))
+  }
 }
 
 let started = false
@@ -112,8 +135,10 @@ export function startSync() {
 
   supabase.auth.onAuthStateChange((event, next) => {
     // Token refreshes don't need a full re-sync.
-    if (event === 'TOKEN_REFRESHED') {
+    // Nor do token refreshes or profile edits (like a new name).
+    if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
       session = next
+      if (next) adoptName(next)
       return
     }
     if (event === 'PASSWORD_RECOVERY') setStatus({ recovering: true })
@@ -145,11 +170,17 @@ export async function signIn(email: string, password: string) {
 }
 
 /** Returns true if the account still needs its email confirmed before signing in. */
-export async function signUp(email: string, password: string): Promise<boolean> {
+export async function signUp(email: string, password: string, name = ''): Promise<boolean> {
+  const clean = name.trim().slice(0, 40)
+  if (clean) setPrefs({ name: clean })
   const { data, error } = await client().auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
+    options: {
+      emailRedirectTo: window.location.origin + import.meta.env.BASE_URL,
+      // Saved on the account, and used in the confirmation email ("Hi Sam").
+      data: clean ? { name: clean } : undefined,
+    },
   })
   if (error) throw new Error(friendlyAuthError(error.message))
   return !data.session

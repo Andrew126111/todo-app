@@ -2,6 +2,10 @@ import { useSyncExternalStore } from 'react'
 
 /** Small per-device settings, kept in localStorage. */
 export interface Prefs {
+  /** What to call you in the greeting. Synced with your account when signed in. */
+  name: string
+  /** Change the greeting each day, or always use "Good morning/afternoon/evening". */
+  varyGreeting: boolean
   /** Show the morning plan the first time the app opens each day. */
   morningPlan: boolean
   /** Show the "wrap up your day" card in the evening. */
@@ -49,6 +53,8 @@ export interface Prefs {
 export type PeakTime = 'morning' | 'afternoon' | 'evening' | 'night'
 
 const DEFAULTS: Prefs = {
+  name: '',
+  varyGreeting: true,
   morningPlan: true,
   eveningWrap: true,
   energyCheckin: true,

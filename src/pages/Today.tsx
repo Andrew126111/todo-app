@@ -18,6 +18,7 @@ import { formatMinutes, fromISODate, toISODate } from '../lib/dates'
 import { openDialog } from '../lib/dialogs'
 import { suggestFocusMinutes } from '../lib/focusLength'
 import { startFocus } from '../lib/focusTimer'
+import { greetingFor } from '../lib/greeting'
 import { snoozeCard, usePrefs } from '../lib/prefs'
 import { explain } from '../lib/priority'
 import { breakdownReason } from '../lib/templates'
@@ -81,9 +82,8 @@ export function Today() {
   return (
     <Page
       hero
-      eyebrow={greeting(hour)}
-      title={date.toLocaleDateString(undefined, { weekday: 'long' })}
-      subtitle={date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
+      title={greetingFor(hour, today, prefs.name, prefs.varyGreeting)}
+      subtitle={date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
       action={
         <>
           {done.length + left > 0 && <ProgressRing done={done.length} total={done.length + left} />}
@@ -190,13 +190,6 @@ export function Today() {
       )}
     </Page>
   )
-}
-
-function greeting(hour: number): string {
-  if (hour >= 5 && hour < 12) return 'Good morning'
-  if (hour >= 12 && hour < 17) return 'Good afternoon'
-  if (hour >= 17 && hour < 22) return 'Good evening'
-  return 'Hello, night owl'
 }
 
 /** Side column: the best task to do now (and why), an energy check-in, and the Inbox. */

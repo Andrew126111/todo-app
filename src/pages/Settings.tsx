@@ -3,7 +3,7 @@ import { ChevronRight, CloudSun, Download, UserRound, Monitor, Moon, Sun, Trash2
 import { type ReactNode, useState } from 'react'
 import { Page } from '../components/Page'
 import { Link } from 'react-router'
-import { useSyncStatus } from '../sync/sync'
+import { saveName, useSyncStatus } from '../sync/sync'
 import { deleteAll, exportAll } from '../lib/data'
 import { type PeakTime, usePrefs } from '../lib/prefs'
 import { showToast } from '../lib/toast'
@@ -22,6 +22,17 @@ export function Settings() {
 
   return (
     <Page title="Settings">
+      <Section title="You">
+        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          <NameRow key={prefs.name} />
+          <Toggle
+            label="Change the greeting each day"
+            description="Off: always “Good morning”, “Good afternoon” or “Good evening”."
+            checked={prefs.varyGreeting}
+            onChange={(varyGreeting) => setPrefs({ varyGreeting })}
+          />
+        </div>
+      </Section>
 
       <Section title="Appearance">
         <div
@@ -352,6 +363,45 @@ function MinutesSelect({
           </option>
         ))}
     </select>
+  )
+}
+
+/** Your name, for the greeting on Today. Saves when you press Enter or leave the box. */
+function NameRow() {
+  const [prefs] = usePrefs()
+  const status = useSyncStatus()
+  const [draft, setDraft] = useState(prefs.name)
+  const signedIn = status.configured && status.state !== 'signed-out'
+
+  async function save() {
+    if (draft.trim() === prefs.name) return
+    try {
+      await saveName(draft)
+      showToast(draft.trim() ? `Hi, ${draft.trim().split(/\s+/)[0]}!` : 'Name removed')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Couldn’t save your name')
+    }
+  }
+
+  return (
+    <label className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">Your name</span>
+        <span className="block text-xs text-muted">
+          For the greeting on Today.{signedIn ? ' Saved to your account, so every device uses it.' : ''}
+        </span>
+      </span>
+      <input
+        value={draft}
+        maxLength={40}
+        autoComplete="given-name"
+        placeholder="What should we call you?"
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => void save()}
+        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+        className="rounded-lg bg-sunken px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent/40 sm:w-56"
+      />
+    </label>
   )
 }
 
