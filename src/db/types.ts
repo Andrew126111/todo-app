@@ -92,3 +92,13 @@ export interface EnergyCheckin {
   level: 1 | 2 | 3 | 4 | 5
   at: string
 }
+
+/** A saved list of steps for breaking a task down. */
+export interface Template {
+  id: string
+  name: string
+  steps: string[]
+  createdAt: string
+  updatedAt: string
+  deletedAt: string | null
+}

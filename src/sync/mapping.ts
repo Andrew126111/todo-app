@@ -7,6 +7,7 @@ export const REMOTE_TABLE: Record<SyncedTable, string> = {
   taskEvents: 'task_events',
   focusSessions: 'focus_sessions',
   energyCheckins: 'energy_checkins',
+  templates: 'templates',
 }
 
 export type Row = Record<string, unknown>

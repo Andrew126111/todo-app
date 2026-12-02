@@ -1,13 +1,242 @@
-import { Timer } from 'lucide-react'
+import clsx from 'clsx'
+import { Check, CircleSlash, Play, Search, Timer } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { EmptyState } from '../components/EmptyState'
 import { Page } from '../components/Page'
+import { todayTasks } from '../db/selectors'
+import type { Task } from '../db/types'
+import { useData } from '../hooks/DataContext'
+import { addDays, formatMinutes, fromISODate, toISODate } from '../lib/dates'
+import { suggestFocusMinutes } from '../lib/focusLength'
+import { setFocusExpanded, startFocus, useFocus } from '../lib/focusTimer'
+import { rankTasks } from '../lib/priority'
+import { useToday } from '../lib/useToday'
+
+const LENGTHS = [15, 25, 45, 60, 90]
 
 export function Focus() {
+  const focus = useFocus()
   return (
-    <Page title="Focus" subtitle="Work on one task at a time.">
-      <EmptyState icon={Timer} title="Focus mode is coming">
-        Pick a task, start a timer, and the app learns how long you focus best.
-      </EmptyState>
+    <Page title="Focus" subtitle="One task, one timer.">
+      {focus ? <InProgress /> : <Picker />}
+      <History />
     </Page>
   )
+}
+
+function InProgress() {
+  const focus = useFocus()!
+  const { tasks } = useData()
+  const task = focus.taskId ? tasks.find((t) => t.id === focus.taskId) : undefined
+  return (
+    <div className="mb-10 flex items-center gap-4 rounded-3xl bg-rail p-5 text-white">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-text">
+        <Timer className="size-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-rail-text">{focus.stage === 'feedback' ? 'Just finished' : 'Focusing now'}</p>
+        <p className="truncate font-medium">{task?.title ?? 'Free focus'}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setFocusExpanded(true)}
+        className="rounded-xl bg-white/10 px-4 py-2 text-sm font-medium hover:bg-white/15"
+      >
+        Open
+      </button>
+    </div>
+  )
+}
+
+function Picker() {
+  const { tasks, lists, focusSessions, postponeCounts } = useData()
+  const today = useToday()
+  const [params] = useSearchParams()
+  const [taskId, setTaskId] = useState<string | null>(() => params.get('for'))
+  const [query, setQuery] = useState('')
+  const [minutes, setMinutes] = useState<number | null>(null)
+
+  const open = tasks.filter((t) => t.status === 'open' && !t.deletedAt && !t.parentId)
+  const { overdue, today: dueToday } = todayTasks(tasks, today)
+  const ranked = rankTasks([...overdue, ...dueToday], { tasks, today, postponeCounts }).map((r) => r.task)
+  const candidates = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (q) return open.filter((t) => t.title.toLowerCase().includes(q)).slice(0, 8)
+    return ranked.slice(0, 6)
+  }, [query, open, ranked])
+
+  const selected = taskId ? tasks.find((t) => t.id === taskId) : undefined
+  const suggestion = suggestFocusMinutes(focusSessions, tasks, selected?.listId ?? null, lists)
+  const length = minutes ?? suggestion.minutes
+  const lengths = [...new Set([...LENGTHS, suggestion.minutes])].sort((a, b) => a - b)
+
+  return (
+    <div className="mb-10">
+      <h2 className="mb-2.5 px-1 text-sm font-semibold">What are you working on?</h2>
+      <label className="mb-2 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-accent/40 dark:bg-surface/70">
+        <Search className="size-4 text-faint" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search your tasks"
+          aria-label="Search tasks"
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
+        />
+      </label>
+      {!query && candidates.length > 0 && <p className="mb-1.5 px-1 text-xs text-muted">From today</p>}
+      <ul className="flex flex-col gap-1.5" role="radiogroup" aria-label="Task to focus on">
+        {selected && !candidates.includes(selected) && (
+          <TaskChoice task={selected} active onSelect={() => setTaskId(selected.id)} />
+        )}
+        {candidates.map((t) => (
+          <TaskChoice key={t.id} task={t} active={t.id === taskId} onSelect={() => setTaskId(t.id)} />
+        ))}
+        <li>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={taskId === null}
+            onClick={() => setTaskId(null)}
+            className={clsx(
+              'flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm',
+              taskId === null ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-sunken',
+            )}
+          >
+            <CircleSlash className="size-4" />
+            No particular task
+          </button>
+        </li>
+      </ul>
+      {query && candidates.length === 0 && <p className="mt-2 px-1 text-sm text-muted">No open tasks match.</p>}
+
+      <h2 className="mt-7 mb-2.5 px-1 text-sm font-semibold">How long?</h2>
+      <div role="radiogroup" aria-label="Session length" className="flex flex-wrap gap-2">
+        {lengths.map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={length === m}
+            onClick={() => setMinutes(m)}
+            className={clsx(
+              'relative rounded-xl px-4 py-2 text-sm tabular-nums',
+              length === m ? 'bg-accent font-medium text-accent-text' : 'bg-sunken text-muted hover:text-text',
+            )}
+          >
+            {m} min
+            {m === suggestion.minutes && (
+              <span className="absolute -top-2 -right-1 rounded-full bg-surface px-1.5 text-[10px] font-medium text-accent shadow-sm ring-1 ring-line">
+                Suggested
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 px-1 text-xs text-muted">
+        {suggestion.minutes} min suggested. {suggestion.reason}
+      </p>
+
+      <button
+        type="button"
+        onClick={() => void startFocus(taskId, length)}
+        className="mt-7 flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-base font-medium text-accent-text transition-transform active:scale-[0.99] sm:w-auto sm:px-8"
+      >
+        <Play className="size-5" />
+        Start {length} min
+      </button>
+    </div>
+  )
+}
+
+function TaskChoice({ task, active, onSelect }: { task: Task; active: boolean; onSelect: () => void }) {
+  const { listsById } = useData()
+  const list = task.listId ? listsById.get(task.listId) : undefined
+  return (
+    <li>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={active}
+        onClick={onSelect}
+        className={clsx(
+          'flex w-full items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left text-[15px]',
+          active ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-faint/60 dark:bg-surface/70',
+        )}
+      >
+        <span
+          className={clsx(
+            'flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px]',
+            active ? 'border-accent bg-accent' : 'border-faint',
+          )}
+        >
+          {active && <Check className="size-2.5 text-accent-text" strokeWidth={4} />}
+        </span>
+        <span className="min-w-0 flex-1 truncate">{task.title}</span>
+        {task.estimateMinutes && <span className="shrink-0 text-xs text-muted">~{formatMinutes(task.estimateMinutes)}</span>}
+        {list && <span className="hidden shrink-0 text-xs text-muted sm:inline">{list.name}</span>}
+      </button>
+    </li>
+  )
+}
+
+function History() {
+  const { focusSessions, tasks } = useData()
+  const today = useToday()
+  const ended = focusSessions.filter((s) => s.endedAt).reverse()
+  const titles = new Map(tasks.map((t) => [t.id, t.title]))
+  const todayMinutes = sumMinutes(ended.filter((s) => toISODate(new Date(s.startedAt)) === today))
+  const weekAgo = toISODate(addDays(fromISODate(today), -6))
+  const weekMinutes = sumMinutes(ended.filter((s) => toISODate(new Date(s.startedAt)) >= weekAgo))
+
+  if (!ended.length) {
+    return (
+      <EmptyState icon={Timer} title="No sessions yet">
+        Each session is saved here. Over time the app learns how long you focus best.
+      </EmptyState>
+    )
+  }
+
+  return (
+    <section>
+      <div className="mb-4 grid grid-cols-2 gap-3">
+        <Stat label="Today" value={todayMinutes ? formatMinutes(todayMinutes) : '0 min'} />
+        <Stat label="Last 7 days" value={weekMinutes ? formatMinutes(weekMinutes) : '0 min'} />
+      </div>
+      <h2 className="mb-2.5 px-1 text-sm font-semibold">Recent sessions</h2>
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface dark:bg-surface/70">
+        {ended.slice(0, 12).map((s) => (
+          <li key={s.id} className="flex items-center gap-3 px-4 py-3 text-sm">
+            <span
+              className={clsx(
+                'size-2 shrink-0 rounded-full',
+                s.outcome === 'completed' ? 'bg-emerald-500' : 'bg-faint',
+              )}
+              title={s.outcome === 'completed' ? 'Completed' : 'Ended early'}
+            />
+            <span className="min-w-0 flex-1 truncate">{(s.taskId && titles.get(s.taskId)) || 'Free focus'}</span>
+            <span className="shrink-0 text-muted tabular-nums">
+              {Math.max(1, Math.round(s.activeSeconds / 60))} / {s.plannedMinutes} min
+            </span>
+            <span className="hidden w-20 shrink-0 text-right text-xs text-faint sm:block">
+              {new Date(s.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-line bg-surface px-4 py-3 dark:bg-surface/70">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-0.5 font-display text-2xl">{value}</p>
+    </div>
+  )
+}
+
+function sumMinutes(sessions: { activeSeconds: number }[]): number {
+  return Math.round(sessions.reduce((sum, s) => sum + s.activeSeconds, 0) / 60)
 }

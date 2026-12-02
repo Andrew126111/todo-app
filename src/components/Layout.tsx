@@ -8,6 +8,7 @@ import { openDialog } from '../lib/dialogs'
 import { useTheme, useThemeClock } from '../lib/theme'
 import { useToday } from '../lib/useToday'
 import { DailyLoop } from './DailyLoop'
+import { FocusOverlay } from './FocusOverlay'
 import { type NavItem, dockLeft, dockRight, isActive, railNav, settingsNav } from './nav'
 import { Capture } from './QuickAdd'
 import { AuroraBackdrop } from './Sky'
@@ -31,6 +32,7 @@ export function Layout() {
       <TaskEditor />
       <Capture />
       <DailyLoop />
+      <FocusOverlay />
       <Toaster />
     </DataProvider>
   )

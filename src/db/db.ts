@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
-import type { EnergyCheckin, FocusSession, List, Task, TaskEvent } from './types'
+import type { EnergyCheckin, FocusSession, List, Task, TaskEvent, Template } from './types'
 
 /** A row removed for good on this device, waiting to be removed from the server too. */
 export interface Deletion {
@@ -14,7 +14,7 @@ export interface SyncMeta {
   value: string
 }
 
-export const SYNCED_TABLES = ['lists', 'tasks', 'taskEvents', 'focusSessions', 'energyCheckins'] as const
+export const SYNCED_TABLES = ['lists', 'tasks', 'taskEvents', 'focusSessions', 'energyCheckins', 'templates'] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
 /**
@@ -30,6 +30,7 @@ export const db = new Dexie('todo-app') as Dexie & {
   taskEvents: EntityTable<TaskEvent, 'id'>
   focusSessions: EntityTable<FocusSession, 'id'>
   energyCheckins: EntityTable<EnergyCheckin, 'id'>
+  templates: EntityTable<Template, 'id'>
   deletions: EntityTable<Deletion, 'key'>
   syncMeta: EntityTable<SyncMeta, 'key'>
 }
@@ -55,8 +56,14 @@ db.version(2)
   })
   .upgrade(async (tx) => {
     // Everything created before syncing existed still needs its first upload.
-    for (const table of SYNCED_TABLES) await tx.table(table).toCollection().modify({ _pending: 1 })
+    // (Tables that existed in version 2; later tables start empty.)
+    for (const table of ['lists', 'tasks', 'taskEvents', 'focusSessions', 'energyCheckins']) {
+      await tx.table(table).toCollection().modify({ _pending: 1 })
+    }
   })
+
+// Saved breakdown templates.
+db.version(3).stores({ templates: 'id, _pending' })
 
 /**
  * Marks a transaction as applying data that came from the server,

@@ -1,5 +1,5 @@
 -- Database schema for syncing. Mirrors src/db/types.ts.
--- Paste this whole file into Supabase → SQL Editor → Run, then do the same with 0002_grants.sql.
+-- Paste this whole file into Supabase → SQL Editor → Run, then do the same with 0002_access_and_templates.sql.
 --
 -- Every table is per-user and protected by row-level security:
 -- a signed-in user can only ever read or write their own rows.

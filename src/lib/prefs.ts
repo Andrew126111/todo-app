@@ -14,7 +14,25 @@ export interface Prefs {
   lastPlanDate: string | null
   /** Last local date the evening wrap-up was finished or dismissed. */
   lastWrapDate: string | null
+  /** Ask 3 quick questions after a focus session. */
+  focusFeedback: boolean
+  /** Play a soft chime when a focus session's time is up. */
+  focusSound: boolean
+  /** How Today is ordered: by the app's ranking, or the order you dragged them into. */
+  todaySort: 'smart' | 'manual'
+  /** Day of the week (0 = Sunday) the weekly review is suggested. */
+  reviewDay: number
+  /** Monday (YYYY-MM-DD) of the last week that was reviewed. */
+  lastReviewWeek: string | null
+  /** When you usually do your best work, from onboarding. Refined by check-ins and focus results. */
+  peakTime: PeakTime | null
+  /** Hour (0-23) your day usually ends, for "how much time is left today". */
+  dayEndHour: number
+  /** Show patterns and suggestions on Insights. History is always kept so they can come back. */
+  insights: boolean
 }
+
+export type PeakTime = 'morning' | 'midday' | 'afternoon' | 'evening' | 'night'
 
 const DEFAULTS: Prefs = {
   morningPlan: true,
@@ -23,6 +41,14 @@ const DEFAULTS: Prefs = {
   eveningHour: 18,
   lastPlanDate: null,
   lastWrapDate: null,
+  focusFeedback: true,
+  focusSound: true,
+  todaySort: 'smart',
+  reviewDay: 0,
+  lastReviewWeek: null,
+  peakTime: null,
+  dayEndHour: 22,
+  insights: true,
 }
 
 const KEY = 'prefs'

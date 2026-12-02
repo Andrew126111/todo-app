@@ -8,6 +8,7 @@ import {
   Hourglass,
   List as ListIcon,
   Repeat,
+  Timer,
   Trash2,
   X,
 } from 'lucide-react'
@@ -20,6 +21,8 @@ import { useData } from '../hooks/DataContext'
 import { useOpenTask } from '../hooks/useOpenTask'
 import { PRIORITY_STYLES, colorHex } from '../lib/colors'
 import { addDays, fromISODate, toISODate } from '../lib/dates'
+import { suggestFocusMinutes } from '../lib/focusLength'
+import { startFocus } from '../lib/focusTimer'
 import { completeWithUndo, deleteWithUndo } from '../lib/taskActions'
 import { useToday } from '../lib/useToday'
 import { Checkbox } from './Checkbox'
@@ -48,7 +51,7 @@ export function TaskEditor() {
 }
 
 function EditorBody({ task, onClose }: { task: Task; onClose: () => void }) {
-  const { tasks, lists } = useData()
+  const { tasks, lists, focusSessions } = useData()
   const today = useToday()
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes)
@@ -281,11 +284,25 @@ function EditorBody({ task, onClose }: { task: Task; onClose: () => void }) {
         {!task.parentId && <Subtasks parent={task} subtasks={subtasks} />}
       </div>
 
-      <div className="mt-2 flex items-center justify-between border-t border-line px-5 py-3 text-xs text-faint">
-        <span>
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-faint">
+        <span className="min-w-0 flex-1">
           Created{' '}
           {new Date(task.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
         </span>
+        {!done && (
+          <button
+            type="button"
+            onClick={() => {
+              const { minutes } = suggestFocusMinutes(focusSessions, tasks, task.listId, lists)
+              onClose()
+              void startFocus(task.id, minutes)
+            }}
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft"
+          >
+            <Timer className="size-4" />
+            Focus
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {

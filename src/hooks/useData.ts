@@ -1,13 +1,13 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
 import { db } from '../db/db'
-import type { List, Task } from '../db/types'
+import type { EnergyCheckin, FocusSession, List, Task, Template } from '../db/types'
 
 /**
  * Runs a database query and re-runs it whenever the data it read changes.
  * (A small replacement for dexie-react-hooks, which didn't re-render reliably here.)
  */
-function useLiveQuery<T>(query: () => Promise<T>, initial: T): { value: T; loaded: boolean } {
+export function useLiveQuery<T>(query: () => Promise<T>, initial: T): { value: T; loaded: boolean } {
   const [state, setState] = useState({ value: initial, loaded: false })
 
   useEffect(() => {
@@ -39,4 +39,34 @@ export function useTasks(): { tasks: Task[]; loaded: boolean } {
 /** Lists that aren't deleted, in sidebar order. */
 export function useLists(): List[] {
   return useLiveQuery(activeLists, [] as List[]).value
+}
+
+const allSessions = () => db.focusSessions.orderBy('startedAt').toArray()
+const allCheckins = () => db.energyCheckins.orderBy('at').toArray()
+const activeTemplates = async () =>
+  (await db.templates.toArray()).filter((t) => !t.deletedAt).sort((a, b) => a.name.localeCompare(b.name))
+/** How many times each task has been postponed (moved to a later date). */
+async function postponeCounts(): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+  await db.taskEvents
+    .where('type')
+    .equals('postponed')
+    .each((e) => counts.set(e.taskId, (counts.get(e.taskId) ?? 0) + 1))
+  return counts
+}
+
+export function useFocusSessions(): FocusSession[] {
+  return useLiveQuery(allSessions, [] as FocusSession[]).value
+}
+
+export function useEnergyCheckins(): EnergyCheckin[] {
+  return useLiveQuery(allCheckins, [] as EnergyCheckin[]).value
+}
+
+export function useTemplates(): Template[] {
+  return useLiveQuery(activeTemplates, [] as Template[]).value
+}
+
+export function usePostponeCounts(): Map<string, number> {
+  return useLiveQuery(postponeCounts, new Map<string, number>()).value
 }
