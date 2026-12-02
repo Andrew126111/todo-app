@@ -1,5 +1,7 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
+import { usePrefs } from '../lib/prefs'
+import { Pip } from './Pip'
 import { SkyHeader } from './Sky'
 
 /**
@@ -23,10 +25,12 @@ export function Page({
   aside?: ReactNode
   children: ReactNode
 }) {
+  const [{ pip }] = usePrefs()
   return (
     <>
       <SkyHeader title={title} subtitle={subtitle} eyebrow={eyebrow} action={action} size={hero ? 'hero' : 'compact'} />
       <div className="relative -mt-7 rounded-t-[28px] bg-bg dark:bg-transparent">
+        {pip && <Pip />}
         <div
           className={clsx(
             'mx-auto max-w-5xl px-5 pt-6 pb-32 md:px-10 md:pb-16',

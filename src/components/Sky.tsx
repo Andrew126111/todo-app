@@ -91,7 +91,7 @@ export function SkyHeader({
             {title}
           </h1>
           {subtitle && (
-            <p className={clsx('mt-1 font-display italic opacity-80', hero ? 'text-[22px]' : 'text-lg')}>
+            <p className={clsx('mt-1 font-display italic opacity-80 max-md:pr-16', hero ? 'text-[22px]' : 'text-lg')}>
               {subtitle}
             </p>
           )}

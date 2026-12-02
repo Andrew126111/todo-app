@@ -46,6 +46,8 @@ export interface Prefs {
   welcomed: boolean
   /** Cards you said "Not now" to, and the date you did (they come back the next day). */
   snoozed: Record<string, string>
+  /** Pip, the little bird on each page. */
+  pip: boolean
   /** Bigger text and buttons everywhere. */
   largeText: boolean
   /** Sections folded shut on this device (section id → true). */
@@ -80,6 +82,7 @@ const DEFAULTS: Prefs = {
   snoozed: {},
   foldedSections: {},
   largeText: false,
+  pip: true,
 }
 
 const KEY = 'prefs'
