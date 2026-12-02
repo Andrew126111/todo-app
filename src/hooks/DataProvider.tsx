@@ -4,6 +4,7 @@ import {
   useEnergyCheckins,
   useFocusSessions,
   useLists,
+  useSections,
   usePostponeCounts,
   useTasks,
   useTemplates,
@@ -13,6 +14,7 @@ import {
 export function DataProvider({ children }: { children: ReactNode }) {
   const { tasks, loaded } = useTasks()
   const lists = useLists()
+  const sections = useSections()
   const focusSessions = useFocusSessions()
   const energyCheckins = useEnergyCheckins()
   const templates = useTemplates()
@@ -22,13 +24,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
       tasks,
       lists,
       listsById: new Map(lists.map((l) => [l.id, l])),
+      sections,
+      sectionsById: new Map(sections.map((s) => [s.id, s])),
       focusSessions,
       energyCheckins,
       templates,
       postponeCounts,
       loaded,
     }),
-    [tasks, lists, focusSessions, energyCheckins, templates, postponeCounts, loaded],
+    [tasks, lists, sections, focusSessions, energyCheckins, templates, postponeCounts, loaded],
   )
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
 }

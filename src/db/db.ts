@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
-import type { EnergyCheckin, FocusSession, List, Task, TaskEvent, Template } from './types'
+import type { EnergyCheckin, FocusSession, List, Section, Task, TaskEvent, Template } from './types'
 
 /** A row removed for good on this device, waiting to be removed from the server too. */
 export interface Deletion {
@@ -14,7 +14,7 @@ export interface SyncMeta {
   value: string
 }
 
-export const SYNCED_TABLES = ['lists', 'tasks', 'taskEvents', 'focusSessions', 'energyCheckins', 'templates'] as const
+export const SYNCED_TABLES = ['lists', 'sections', 'tasks', 'taskEvents', 'focusSessions', 'energyCheckins', 'templates'] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
 /**
@@ -27,6 +27,7 @@ export type SyncedTable = (typeof SYNCED_TABLES)[number]
 export const db = new Dexie('todo-app') as Dexie & {
   tasks: EntityTable<Task, 'id'>
   lists: EntityTable<List, 'id'>
+  sections: EntityTable<Section, 'id'>
   taskEvents: EntityTable<TaskEvent, 'id'>
   focusSessions: EntityTable<FocusSession, 'id'>
   energyCheckins: EntityTable<EnergyCheckin, 'id'>
@@ -64,6 +65,9 @@ db.version(2)
 
 // Saved breakdown templates.
 db.version(3).stores({ templates: 'id, _pending' })
+
+// Sections inside lists.
+db.version(4).stores({ sections: 'id, listId, _pending' })
 
 /**
  * Marks a transaction as applying data that came from the server,

@@ -259,10 +259,11 @@ export async function updateList(id: string, changes: Partial<Pick<List, 'name' 
 
 /** Deletes a list. Its open tasks move to the Inbox rather than disappearing. */
 export async function deleteList(id: string): Promise<void> {
-  await db.transaction('rw', db.lists, db.tasks, db.taskEvents, async () => {
+  await db.transaction('rw', db.lists, db.sections, db.tasks, db.taskEvents, async () => {
     const tasks = await db.tasks.where('listId').equals(id).toArray()
-    for (const t of tasks) await updateTask(t.id, { listId: null })
+    for (const t of tasks) await updateTask(t.id, { listId: null, sectionId: null })
     const at = now()
+    await db.sections.where('listId').equals(id).modify({ deletedAt: at, updatedAt: at })
     await db.lists.update(id, { deletedAt: at, updatedAt: at })
   })
 }

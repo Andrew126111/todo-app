@@ -11,6 +11,7 @@ import {
   Link2,
   List as ListIcon,
   Repeat,
+  Rows3,
   Split,
   Timer,
   Trash2,
@@ -69,7 +70,8 @@ function EditorBody({
   onClose: () => void
   startInBreakdown: boolean
 }) {
-  const { tasks, lists, focusSessions, postponeCounts } = useData()
+  const { tasks, lists, sections, focusSessions, postponeCounts } = useData()
+  const listSections = sections.filter((sec) => sec.listId === task.listId)
   const [breakingDown, setBreakingDown] = useState(startInBreakdown && !task.parentId)
   const today = useToday()
   const [title, setTitle] = useState(task.title)
@@ -229,9 +231,22 @@ function EditorBody({
                   style={{ backgroundColor: colorHex(lists.find((l) => l.id === task.listId)?.color ?? '') }}
                 />
               )}
+
+        {!task.parentId && listSections.length > 0 && (
+          <Field icon={Rows3} label="Section">
+            <Select value={task.sectionId ?? ''} onChange={(v) => save({ sectionId: v || null })} label="Section">
+              <option value="">No section</option>
+              {listSections.map((sec) => (
+                <option key={sec.id} value={sec.id}>
+                  {sec.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
               <Select
                 value={task.listId ?? ''}
-                onChange={(v) => save({ listId: v || null })}
+                onChange={(v) => save({ listId: v || null, sectionId: null })}
                 label="List"
               >
                 <option value="">Inbox</option>

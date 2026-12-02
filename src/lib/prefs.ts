@@ -40,6 +40,10 @@ export interface Prefs {
   welcomed: boolean
   /** Cards you said "Not now" to, and the date you did (they come back the next day). */
   snoozed: Record<string, string>
+  /** Bigger text and buttons everywhere. */
+  largeText: boolean
+  /** Sections folded shut on this device (section id → true). */
+  foldedSections: Record<string, boolean>
 }
 
 export type PeakTime = 'morning' | 'afternoon' | 'evening' | 'night'
@@ -65,6 +69,8 @@ const DEFAULTS: Prefs = {
   insights: true,
   welcomed: false,
   snoozed: {},
+  foldedSections: {},
+  largeText: false,
 }
 
 const KEY = 'prefs'

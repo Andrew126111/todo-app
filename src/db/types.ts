@@ -14,6 +14,8 @@ export interface Task {
   notes: string
   /** null = Inbox */
   listId: string | null
+  /** A section inside the task's list (e.g. a course in "School"). null = not in a section. */
+  sectionId?: string | null
   tags: string[]
   /** 1 = urgent, 2 = high, 3 = normal */
   priority: Priority
@@ -40,6 +42,17 @@ export interface List {
   id: string
   name: string
   color: string
+  order: number
+  createdAt: string
+  updatedAt: string
+  deletedAt: string | null
+}
+
+/** A heading inside a list that groups its tasks, e.g. one per course. */
+export interface Section {
+  id: string
+  listId: string
+  name: string
   order: number
   createdAt: string
   updatedAt: string

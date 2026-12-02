@@ -49,7 +49,7 @@ export function Insights() {
       action={
         <SkyButton onClick={() => openDialog('weekly')}>
           <CalendarCheck className="size-4" />
-          <span className="hidden sm:inline">Weekly review</span>
+          <span>Weekly review</span>
         </SkyButton>
       }
     >

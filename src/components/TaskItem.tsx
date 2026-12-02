@@ -35,7 +35,7 @@ export function TaskItem({
   className?: string
   style?: CSSProperties
 } & TaskItemOptions) {
-  const { tasks, listsById } = useData()
+  const { tasks, listsById, sectionsById } = useData()
   const { openTask } = useOpenTask()
   const today = useToday()
   // Shows the check right away, then completes after a beat so the motion is visible.
@@ -123,6 +123,9 @@ export function TaskItem({
       <span key="list" className="flex items-center gap-1.5">
         <span className="size-2 rounded-full" style={{ backgroundColor: colorHex(list.color) }} />
         {list.name}
+        {task.sectionId && sectionsById.get(task.sectionId) && (
+          <span className="text-faint">› {sectionsById.get(task.sectionId)!.name}</span>
+        )}
       </span>,
     )
   }

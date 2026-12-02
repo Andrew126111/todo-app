@@ -1,10 +1,13 @@
 import { createContext, useContext } from 'react'
-import type { EnergyCheckin, FocusSession, List, Task, Template } from '../db/types'
+import type { EnergyCheckin, FocusSession, List, Section, Task, Template } from '../db/types'
 
 export interface Data {
   tasks: Task[]
   lists: List[]
   listsById: Map<string, List>
+  /** Every list's sections, in order. */
+  sections: Section[]
+  sectionsById: Map<string, Section>
   /** Oldest first. */
   focusSessions: FocusSession[]
   /** Oldest first. */

@@ -106,8 +106,8 @@ function QuickAddBody() {
       </div>
 
       <p className="mt-2.5 px-1 text-xs text-faint">
-        Try <Example>fri 6pm</Example> <Example>every mon</Example> <Example>#tag</Example>{' '}
-        <Example>@list</Example> <Example>!1</Example> <Example>~30m</Example>
+        Just type it. Dates like <Example>fri 6pm</Example> or <Example>every mon</Example> are picked up. Add{' '}
+        <Example>@school</Example> for a list or <Example>!1</Example> for a must-do.
       </p>
 
       {added.length > 0 && (

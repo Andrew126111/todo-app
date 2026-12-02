@@ -25,6 +25,8 @@ export function toNewTask(parsed: ParsedTask, defaults: Omit<NewTask, 'title'> =
     priority: parsed.priority ?? defaults.priority ?? 3,
     tags: [...new Set([...(defaults.tags ?? []), ...parsed.tags])],
     listId: parsed.listId ?? defaults.listId ?? null,
+    // Typing a different @list leaves the section of the list you were in.
+    sectionId: parsed.listId && parsed.listId !== defaults.listId ? null : (defaults.sectionId ?? null),
     estimateMinutes: parsed.estimateMinutes ?? defaults.estimateMinutes ?? null,
     effort: parsed.effort ?? defaults.effort ?? null,
   }

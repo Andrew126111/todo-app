@@ -1,10 +1,12 @@
 import clsx from 'clsx'
 import { Plus } from 'lucide-react'
+import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { inboxTasks, todayTasks } from '../db/selectors'
 import { useData } from '../hooks/DataContext'
 import { DataProvider } from '../hooks/DataProvider'
 import { openDialog } from '../lib/dialogs'
+import { usePrefs } from '../lib/prefs'
 import { useTheme, useThemeClock } from '../lib/theme'
 import { useToday } from '../lib/useToday'
 import { DailyLoop } from './DailyLoop'
@@ -17,6 +19,11 @@ import { TaskEditor } from './TaskEditor'
 import { Toaster } from './Toaster'
 
 export function Layout() {
+  const [{ largeText }] = usePrefs()
+  // Everything is sized in rem, so a bigger root size scales text, buttons and spacing together.
+  useEffect(() => {
+    document.documentElement.style.fontSize = largeText ? '112.5%' : ''
+  }, [largeText])
   // Keeps the sky colors in step with the clock.
   useThemeClock()
   // A new page gets a fresh error screen.

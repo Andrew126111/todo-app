@@ -3,6 +3,7 @@ import type { SyncedTable } from '../db/db'
 /** Local table name → server table name. */
 export const REMOTE_TABLE: Record<SyncedTable, string> = {
   lists: 'lists',
+  sections: 'sections',
   tasks: 'tasks',
   taskEvents: 'task_events',
   focusSessions: 'focus_sessions',

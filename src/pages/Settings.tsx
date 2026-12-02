@@ -53,6 +53,14 @@ export function Settings() {
         <p className="mt-2 px-1 text-xs text-muted">
           {themeOptions.find((o) => o.value === preference)?.hint}
         </p>
+        <div className="mt-3 overflow-hidden rounded-xl border border-line bg-surface">
+          <Toggle
+            label="Larger text"
+            description="Makes text and buttons bigger everywhere in the app."
+            checked={prefs.largeText}
+            onChange={(largeText) => setPrefs({ largeText })}
+          />
+        </div>
       </Section>
 
       <Section title="Daily routine">

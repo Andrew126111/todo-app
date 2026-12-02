@@ -19,12 +19,12 @@ export function Inbox() {
         <>
           <SkyButton onClick={() => openDialog('dump')} label="Brain dump">
             <ListPlus className="size-4" />
-            <span className="hidden sm:inline">Brain dump</span>
+            <span>Brain dump</span>
           </SkyButton>
           {inbox.length > 0 && (
             <SkyButton onClick={() => openDialog('sortInbox')} label="Sort Inbox">
               <ArrowDownUp className="size-4" />
-              <span className="hidden sm:inline">Sort</span>
+              <span>Sort</span>
             </SkyButton>
           )}
         </>

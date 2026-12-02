@@ -73,7 +73,13 @@ export function SkyHeader({
 
       {night ? <Stars /> : <Clouds hero={hero} />}
 
-      <div className="relative mx-auto flex h-full max-w-5xl items-start justify-between gap-4 px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] md:px-10 md:pt-8">
+      <div
+        className={clsx(
+          'relative mx-auto flex h-full max-w-5xl items-start justify-between gap-4 px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] md:px-10 md:pt-8',
+          // On phones the big header puts its buttons under the title, so their labels always fit.
+          hero && 'max-md:flex-col max-md:justify-start max-md:gap-3',
+        )}
+      >
         <div className="min-w-0">
           {eyebrow && <p className="mb-1 text-sm opacity-75">{eyebrow}</p>}
           <h1

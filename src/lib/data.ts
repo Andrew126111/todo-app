@@ -5,7 +5,7 @@ import { dismissFocus } from './focusTimer'
 import { getPrefs } from './prefs'
 import { todayISO } from './dates'
 
-/** Downloads everything as one JSON file: tasks, lists, history, focus sessions, check-ins, templates, settings. */
+/** Downloads everything as one JSON file: tasks, lists, sections, history, focus sessions, check-ins, templates, settings. */
 export async function exportAll() {
   const data: Record<string, unknown> = {
     exportedAt: new Date().toISOString(),
@@ -34,7 +34,7 @@ export async function deleteAll() {
   const session = supabase ? (await supabase.auth.getSession()).data.session : null
   if (supabase && session) {
     // Children first; the database also cascades.
-    const order = ['taskEvents', 'focusSessions', 'energyCheckins', 'tasks', 'lists', 'templates'] as const
+    const order = ['taskEvents', 'focusSessions', 'energyCheckins', 'tasks', 'sections', 'lists', 'templates'] as const
     for (const table of order) {
       const { error } = await supabase.from(REMOTE_TABLE[table]).delete().eq('user_id', session.user.id)
       if (error) throw new Error(`Couldn't delete your synced data: ${error.message}`)

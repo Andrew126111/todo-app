@@ -89,7 +89,7 @@ export function Today() {
           {done.length + left > 0 && <ProgressRing done={done.length} total={done.length + left} />}
           <SkyButton onClick={() => openDialog(evening ? 'evening' : 'morning')}>
             {evening ? <Moon className="size-4" /> : <Sun className="size-4" />}
-            <span className="hidden sm:inline">{evening ? 'Wrap up' : 'Plan my day'}</span>
+            <span>{evening ? 'Wrap up' : 'Plan my day'}</span>
           </SkyButton>
         </>
       }
@@ -436,21 +436,21 @@ function Card({
   onDismiss?: () => void
 }) {
   return (
-    <div className="mb-4 flex items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3">
+    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-accent-soft px-4 py-3">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-accent dark:bg-white/10">
         {icon}
       </span>
-      <p className="min-w-0 flex-1 text-sm">{text}</p>
-      <div className="flex shrink-0 items-center gap-1">
+      <p className="min-w-[12rem] flex-1 text-sm">{text}</p>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         {onDismiss && (
-          <button type="button" onClick={onDismiss} className="rounded-lg px-2 py-1 text-xs text-muted hover:bg-black/5">
+          <button type="button" onClick={onDismiss} className="rounded-lg px-2.5 py-2 text-sm text-muted hover:bg-black/5">
             Not now
           </button>
         )}
         <button
           type="button"
           onClick={onAction}
-          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-text"
+          className="rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-text"
         >
           {action}
         </button>

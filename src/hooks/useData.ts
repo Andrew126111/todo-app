@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
 import { db } from '../db/db'
-import type { EnergyCheckin, FocusSession, List, Task, Template } from '../db/types'
+import type { EnergyCheckin, FocusSession, List, Section, Task, Template } from '../db/types'
 
 /**
  * Runs a database query and re-runs it whenever the data it read changes.
@@ -34,6 +34,14 @@ const activeLists = async () => (await db.lists.orderBy('order').toArray()).filt
 export function useTasks(): { tasks: Task[]; loaded: boolean } {
   const { value, loaded } = useLiveQuery(allTasks, [] as Task[])
   return { tasks: value, loaded }
+}
+
+const activeSections = async () =>
+  (await db.sections.toArray()).filter((s) => !s.deletedAt).sort((a, b) => a.order - b.order)
+
+/** Sections of every list that aren't deleted, in order. */
+export function useSections(): Section[] {
+  return useLiveQuery(activeSections, [] as Section[]).value
 }
 
 /** Lists that aren't deleted, in sidebar order. */
