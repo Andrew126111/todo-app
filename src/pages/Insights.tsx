@@ -151,7 +151,8 @@ export function Insights() {
               title: 'Your focus length',
               text: `${focus.minutes} minutes is your suggested session length. ${focus.reason}`,
               confidence: focus.basedOn >= 15 ? 'medium' : 'early',
-              basis: focus.basedOn ? `Based on ${focus.basedOn} sessions` : 'Starting default',
+              basis: focus.basedOn ? `Based on ${focus.basedOn} sessions` : 'Finish 3 sessions to personalize it',
+              badge: focus.basedOn ? undefined : 'Default',
             }}
           />
           {found.map((p) => (
@@ -194,10 +195,10 @@ function PatternCard({ pattern }: { pattern: Pattern }) {
         <span
           className={clsx(
             'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium',
-            pattern.confidence === 'early' ? 'bg-sunken text-muted' : 'bg-accent-soft text-accent',
+            pattern.confidence === 'early' || pattern.badge ? 'bg-sunken text-muted' : 'bg-accent-soft text-accent',
           )}
         >
-          {CONFIDENCE_LABEL[pattern.confidence]}
+          {pattern.badge ?? CONFIDENCE_LABEL[pattern.confidence]}
         </span>
       </div>
       <p className="text-[15px] leading-snug">{pattern.text}</p>

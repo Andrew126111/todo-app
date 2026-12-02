@@ -8,6 +8,7 @@ import { openDialog } from '../lib/dialogs'
 import { useTheme, useThemeClock } from '../lib/theme'
 import { useToday } from '../lib/useToday'
 import { DailyLoop } from './DailyLoop'
+import { ErrorBoundary } from './ErrorBoundary'
 import { FocusOverlay } from './FocusOverlay'
 import { type NavItem, dockLeft, dockRight, isActive, railNav, settingsNav } from './nav'
 import { Capture } from './QuickAdd'
@@ -18,6 +19,8 @@ import { Toaster } from './Toaster'
 export function Layout() {
   // Keeps the sky colors in step with the clock.
   useThemeClock()
+  // A new page gets a fresh error screen.
+  const { pathname } = useLocation()
 
   return (
     <DataProvider>
@@ -25,7 +28,9 @@ export function Layout() {
       <div className="relative flex h-full">
         <Rail />
         <main className="relative min-w-0 flex-1 overflow-y-auto overscroll-y-contain">
-          <Outlet />
+          <ErrorBoundary key={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
         <Dock />
       </div>

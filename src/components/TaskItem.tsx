@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { CalendarDays, Check, ChevronsRight, ListChecks, Repeat, StickyNote } from 'lucide-react'
+import { CalendarDays, Check, ChevronsRight, Link2, ListChecks, Repeat, StickyNote } from 'lucide-react'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 import { reopenTask } from '../db/tasks'
 import type { Task } from '../db/types'
@@ -94,6 +94,17 @@ export function TaskItem({
       <span key="subs" className="flex items-center gap-1">
         <ListChecks className="size-3.5" />
         {subDone}/{subtasks.length}
+      </span>,
+    )
+  }
+  const blocker = task.blockedBy
+    .map((id) => tasks.find((t) => t.id === id))
+    .find((t) => t && t.status === 'open' && !t.deletedAt)
+  if (blocker && !done) {
+    meta.push(
+      <span key="blocked" className="flex items-center gap-1" title={`Waiting on “${blocker.title}”`}>
+        <Link2 className="size-3.5" />
+        Waiting
       </span>,
     )
   }

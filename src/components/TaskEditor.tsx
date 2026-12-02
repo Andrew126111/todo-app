@@ -6,6 +6,7 @@ import {
   Gauge,
   Hash,
   Hourglass,
+  Link2,
   List as ListIcon,
   Repeat,
   Split,
@@ -259,6 +260,32 @@ function EditorBody({
             onChange={(tags) => save({ tags })}
           />
         </Field>
+
+        {!task.parentId && (
+          <Field icon={Link2} label="Waiting on">
+            <Select
+              value={task.blockedBy[0] ?? ''}
+              onChange={(v) => save({ blockedBy: v ? [v] : [] })}
+              label="Waiting on another task"
+            >
+              <option value="">Nothing</option>
+              {tasks
+                .filter(
+                  (t) =>
+                    t.id !== task.id &&
+                    !t.parentId &&
+                    !t.deletedAt &&
+                    (t.status === 'open' || task.blockedBy.includes(t.id)),
+                )
+                .sort((a, b) => a.title.localeCompare(b.title))
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.status === 'done' ? `${t.title} (done)` : t.title}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+        )}
 
         <Field icon={Hourglass} label="Estimate">
           <Select

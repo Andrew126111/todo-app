@@ -78,6 +78,8 @@ export interface Pattern {
   /** One or two plain sentences with your numbers in them. */
   text: string
   confidence: Exclude<Confidence, 'none'>
+  /** Replaces the confidence badge (e.g. "Default" before there's any data). */
+  badge?: string
   /** e.g. "Based on 23 finished tasks" */
   basis: string
   chart?: { label: string; value: number; detail: string }[]

@@ -230,6 +230,12 @@ Each stage ends with something usable, and is tested before moving on.
 | 11 | **Energy-aware planning** | Effort levels, check-in trends, "plan my day" |
 | 12 | **Polish** | Accessibility, loading/error states, privacy controls, performance |
 
+**Status (Dec 2026):** all 12 stages are built. Notes on what shipped differently from the plan above:
+- Settings (best time of day, review day, focus options) are stored per device rather than in a `profiles` table.
+- Learned values (focus length, energy profile, patterns) are calculated on the fly from history, so there are no `productivity_profile`, `recommendations` or `weekly_reviews` tables. Weekly review suggestions turn into real actions (break down, review old tasks, sort Inbox, focus) instead of being stored.
+- Charts are small built-in bar charts instead of Recharts, to keep the app light and offline-friendly.
+- Saved breakdown templates sync through a `templates` table.
+
 Stages 1–5 make a great everyday app on their own. You'll start using it after stage 4 or 5, so by stage 9 there's real data for Insights.
 
 ---

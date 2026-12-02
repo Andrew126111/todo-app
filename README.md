@@ -27,15 +27,25 @@ Open http://localhost:5173. To try it on your phone, connect to the same Wi-Fi a
 
 Every push to `main` runs the tests and redeploys the live app (see `.github/workflows/deploy.yml`).
 
+## Sync setup (one time)
+
+Syncing between devices uses a free Supabase project. In its SQL Editor, run
+`supabase/migrations/0001_init.sql`, then `0002_access_and_templates.sql`, once each.
+Put the project URL and publishable key in `.env.local` (see `.env.example`) and in the
+repo's GitHub Actions variables `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+
 ## Project layout
 
 ```
 src/
-  components/   Layout (sidebar + phone tab bar), shared UI
+  components/   Layout (icon rail + phone dock), dialogs, focus timer, shared UI
   pages/        One file per screen
   db/           Local database (IndexedDB via Dexie); every task change records history
-  lib/          Theme, dates, ids
+  sync/         Background sync with Supabase
+  lib/          Rules behind the "smart" features, all plain code with tests:
+                parse (plain-language input), priority (smart order), energy (plan my day),
+                focusLength, templates, weekly (weekly review), insights
 supabase/
-  migrations/   Database schema for when accounts and sync are added
+  migrations/   Database schema; run each file once in the Supabase SQL Editor
 docs/PLAN.md    Product plan
 ```
