@@ -203,8 +203,14 @@ export async function signUp(email: string, password: string, name = ''): Promis
   return !data.session
 }
 
-export async function signOut() {
+/** Signs out. `forget` also removes your tasks and name from this device (they stay in your account). */
+export async function signOut(forget = false) {
   await client().auth.signOut()
+  if (forget) {
+    const { clearThisDevice } = await import('../lib/data')
+    await clearThisDevice()
+    setPrefs({ name: '', foldedSections: {} })
+  }
 }
 
 export async function sendPasswordReset(email: string) {
@@ -224,7 +230,7 @@ function friendlyAuthError(message: string): string {
   if (/invalid login credentials/i.test(message)) return 'That email and password don’t match.'
   if (/email not confirmed/i.test(message)) return 'Confirm your email first. Check your inbox for the link.'
   if (/already registered/i.test(message)) return 'That email already has an account. Sign in instead.'
-  if (/password should be/i.test(message)) return 'Use a password with at least 6 characters.'
+  if (/password should be|weak password|password is known/i.test(message)) return 'Choose a stronger password: at least 8 characters, and not a common one.'
   if (/rate limit/i.test(message)) return 'Too many tries. Wait a minute and try again.'
   return message
 }

@@ -27,6 +27,19 @@ export async function exportAll() {
 }
 
 /**
+ * Removes your tasks from this device only, e.g. after signing out on a shared computer.
+ * Your account keeps everything; signing in again brings it back.
+ */
+export async function clearThisDevice() {
+  await db.transaction('rw', [...SYNCED_TABLES.map((t) => db.table(t)), db.deletions, db.syncMeta], async () => {
+    for (const table of SYNCED_TABLES) await db.table(table).clear()
+    await db.deletions.clear()
+    await db.syncMeta.clear()
+  })
+  dismissFocus()
+}
+
+/**
  * Deletes all your data on this device and, if you're signed in, from your account
  * too (otherwise it would sync back). Settings like the theme are kept.
  */
