@@ -82,7 +82,7 @@ export function Today() {
   return (
     <Page
       hero
-      title={greetingFor(hour, today, prefs.name, prefs.varyGreeting)}
+      title={<AnimatedGreeting text={greetingFor(hour, today, prefs.name, prefs.varyGreeting)} />}
       subtitle={date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
       action={
         <>
@@ -189,6 +189,26 @@ export function Today() {
         </Section>
       )}
     </Page>
+  )
+}
+
+/** The greeting, revealed a word at a time each time you open Today. */
+function AnimatedGreeting({ text }: { text: string }) {
+  const words = text.split(' ')
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span key={text} aria-hidden>
+        {words.map((word, i) => (
+          <span key={i}>
+            <span className="greeting-word" style={{ animationDelay: `${120 + i * 110}ms` }}>
+              {word}
+            </span>
+            {i < words.length - 1 && ' '}
+          </span>
+        ))}
+      </span>
+    </>
   )
 }
 
