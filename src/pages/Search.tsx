@@ -31,7 +31,7 @@ export function Search() {
 
   return (
     <Page title="Search">
-      <label className="mb-3 flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-4 py-3 focus-within:ring-2 focus-within:ring-accent/40 dark:bg-surface/70">
+      <label data-tour="search" className="mb-3 flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-4 py-3 focus-within:ring-2 focus-within:ring-accent/40 dark:bg-surface/70">
         <SearchIcon className="size-5 text-faint" />
         <input
           type="search"

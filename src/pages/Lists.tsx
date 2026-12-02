@@ -14,7 +14,7 @@ export function Lists() {
 
   return (
     <Page title="Lists">
-      <ul className="mb-8 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+      <ul data-tour="lists" className="mb-8 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {lists.map((list) => (
           <li key={list.id}>
             <Link to={`/lists/${list.id}`} className="flex items-center gap-3 px-4 py-3.5 active:bg-sunken">

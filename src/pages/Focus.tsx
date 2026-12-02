@@ -78,7 +78,7 @@ function Picker() {
   const lengths = [...new Set([...LENGTHS, suggestion.minutes])].sort((a, b) => a - b)
 
   return (
-    <div className="mb-10">
+    <div className="mb-10" data-tour="focus">
       <h2 className="mb-2.5 px-1 text-sm font-semibold">What are you working on?</h2>
       <label className="mb-2 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-accent/40 dark:bg-surface/70">
         <Search className="size-4 text-faint" />

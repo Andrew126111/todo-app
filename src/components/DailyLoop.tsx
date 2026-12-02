@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useData } from '../hooks/DataContext'
 import { closeDialog, openDialog, useDialog } from '../lib/dialogs'
 import { getPrefs, setPrefs } from '../lib/prefs'
+import { startTour, tourActive } from '../lib/tour'
 import { useToday } from '../lib/useToday'
 import { EveningWrap, MorningPlan } from './DailyPlan'
 import { Sheet } from './Sheet'
@@ -30,7 +31,7 @@ export function DailyLoop() {
   useEffect(() => {
     if (!loaded || !hasTasks) return
     const prefs = getPrefs()
-    if (!prefs.welcomed) return
+    if (!prefs.welcomed || tourActive()) return
     // Any time before the evening wrap-up; after that, the wrap-up card takes over.
     const morning = new Date().getHours() < prefs.eveningHour
     const busy = document.querySelector('dialog[open]') || new URLSearchParams(location.search).has('task')
@@ -56,7 +57,13 @@ export function DailyLoop() {
         <MorningPlan onClose={closeMorning} />
       </Sheet>
       <Sheet open={dialog === 'welcome'} onClose={closeWelcome} label="Welcome">
-        <Welcome onDone={closeWelcome} />
+        <Welcome
+          onDone={closeWelcome}
+          onTour={() => {
+            closeWelcome()
+            startTour()
+          }}
+        />
       </Sheet>
       <Sheet open={dialog === 'evening'} onClose={closeEvening} label="Evening wrap-up">
         <EveningWrap onClose={closeEvening} />

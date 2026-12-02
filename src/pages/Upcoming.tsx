@@ -100,7 +100,7 @@ function WeekStrip({
   }
 
   return (
-    <div role="tablist" aria-label="Days this week" className="mb-8 grid grid-cols-7 gap-1.5 md:gap-2.5">
+    <div data-tour="week" role="tablist" aria-label="Days this week" className="mb-8 grid grid-cols-7 gap-1.5 md:gap-2.5">
       {dates.map((date, i) => {
         const list = week.get(date)!
         const forecast = forecastFor(list)

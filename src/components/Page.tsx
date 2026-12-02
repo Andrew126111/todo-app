@@ -46,14 +46,18 @@ export function SkyButton({
   onClick,
   children,
   label,
+  tour,
 }: {
   onClick: () => void
   children: ReactNode
   label?: string
+  /** Lets the guided tour point at this button. */
+  tour?: string
 }) {
   return (
     <button
       type="button"
+      data-tour={tour}
       onClick={onClick}
       aria-label={label}
       className="flex items-center gap-1.5 rounded-xl bg-white/35 px-3 py-2 text-sm font-medium text-sky-ink backdrop-blur-sm hover:bg-white/50 dark:bg-white/10 dark:hover:bg-white/15"

@@ -18,7 +18,7 @@ const PEAKS: { value: PeakTime; label: string; icon: typeof Sun }[] = [
 ]
 
 /** First run: what the app does, how to add a task by typing naturally, and when you focus best. */
-export function Welcome({ onDone }: { onDone: () => void }) {
+export function Welcome({ onDone, onTour }: { onDone: () => void; onTour: () => void }) {
   const [step, setStep] = useState(0)
   const steps = [<Intro key="intro" />, <TryIt key="try" />, <PeakStep key="peak" onDone={onDone} />]
   const last = step === steps.length - 1
@@ -44,12 +44,17 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
       <button
         type="button"
-        onClick={() => (last ? onDone() : setStep(step + 1))}
+        onClick={() => (last ? onTour() : setStep(step + 1))}
         className="mt-6 flex items-center justify-center gap-2 rounded-2xl bg-accent py-3 font-medium text-accent-text"
       >
-        {last ? 'Get started' : 'Next'}
+        {last ? 'Show me around' : 'Next'}
         <ArrowRight className="size-4" />
       </button>
+      {last && (
+        <button type="button" onClick={onDone} className="mt-2 py-2 text-sm text-muted hover:text-text">
+          Skip the tour, I’ll explore
+        </button>
+      )}
     </div>
   )
 }

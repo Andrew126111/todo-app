@@ -2,6 +2,7 @@ import { type Session, type SupabaseClient, createClient } from '@supabase/supab
 import { useSyncExternalStore } from 'react'
 import { onLocalChange } from '../db/db'
 import { getPrefs, setPrefs } from '../lib/prefs'
+import { onTourEnd, startTour, tourActive } from '../lib/tour'
 import { pendingCount, prepareForAccount, syncOnce } from './engine'
 import { SupabaseRemote } from './remote'
 
@@ -101,6 +102,7 @@ async function onSession(next: Session | null) {
   }
   setStatus({ email: next.user.email ?? null, state: 'idle' })
   adoptName(next)
+  maybeStartTour(next)
   await prepareForAccount(next.user.id)
   await syncNow()
 }
@@ -115,6 +117,21 @@ function adoptName(next: Session) {
   if (remote && remote !== local) setPrefs({ name: remote })
   else if (!remote && local) void supabase?.auth.updateUser({ data: { name: local } })
 }
+
+/**
+ * The first time an account signs in, show it around. Seeing the tour on one device
+ * (or before signing in) counts for every device.
+ */
+function maybeStartTour(next: Session) {
+  const seen = next.user.user_metadata?.toured === true || getPrefs().toured
+  if (!seen && !tourActive()) startTour()
+  else if (!next.user.user_metadata?.toured && getPrefs().toured) void supabase?.auth.updateUser({ data: { toured: true } })
+}
+
+onTourEnd(() => {
+  setPrefs({ toured: true })
+  if (supabase && session) void supabase.auth.updateUser({ data: { toured: true } })
+})
 
 /** Saves the name used in greetings, on this device and (when signed in) on your account. */
 export async function saveName(name: string) {

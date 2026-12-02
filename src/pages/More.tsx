@@ -1,4 +1,5 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Sparkles } from 'lucide-react'
+import { startTour } from '../lib/tour'
 import { Link } from 'react-router'
 import { Page } from '../components/Page'
 import { moreNav } from '../components/nav'
@@ -23,6 +24,15 @@ export function More() {
           </li>
         ))}
       </ul>
+      <button
+        type="button"
+        onClick={startTour}
+        className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3.5 text-left text-accent"
+      >
+        <Sparkles className="size-5" />
+        <span className="flex-1 font-medium">Show me around</span>
+        <ChevronRight className="size-4" />
+      </button>
     </Page>
   )
 }

@@ -87,7 +87,7 @@ export function Today() {
       action={
         <>
           {done.length + left > 0 && <ProgressRing done={done.length} total={done.length + left} />}
-          <SkyButton onClick={() => openDialog(evening ? 'evening' : 'morning')}>
+          <SkyButton tour="plan" onClick={() => openDialog(evening ? 'evening' : 'morning')}>
             {evening ? <Moon className="size-4" /> : <Sun className="size-4" />}
             <span>{evening ? 'Wrap up' : 'Plan my day'}</span>
           </SkyButton>
@@ -135,7 +135,7 @@ export function Today() {
         ]}
       />
 
-      <div className="mb-7">
+      <div className="mb-7" data-tour="add">
         <AddTask defaults={{ dueDate: today }} placeholder="Add a task for today" />
       </div>
 
@@ -228,7 +228,7 @@ function TodayAside() {
   return (
     <>
       {top && why && (
-        <div className="rounded-3xl bg-rail p-5 text-white ring-1 ring-white/5">
+        <div data-tour="next" className="rounded-3xl bg-rail p-5 text-white ring-1 ring-white/5">
           <p className="text-xs text-rail-text">Up next</p>
           <p className="mt-1 mb-3 font-display text-[26px] leading-[1.1] break-words">{top.task.title}</p>
           {why.up.length > 0 && (

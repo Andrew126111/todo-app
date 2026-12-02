@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ChevronRight, CloudSun, Download, UserRound, Monitor, Moon, Sun, Trash2 } from 'lucide-react'
+import { ChevronRight, CloudSun, Download, UserRound, Monitor, Moon, Sparkles, Sun, Trash2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Page } from '../components/Page'
 import { Link } from 'react-router'
@@ -7,6 +7,7 @@ import { saveName, useSyncStatus } from '../sync/sync'
 import { deleteAll, exportAll } from '../lib/data'
 import { type PeakTime, usePrefs } from '../lib/prefs'
 import { showToast } from '../lib/toast'
+import { startTour } from '../lib/tour'
 import { type ThemePreference, useTheme } from '../lib/theme'
 
 const themeOptions: { value: ThemePreference; label: string; icon: typeof Sun; hint: string }[] = [
@@ -23,7 +24,7 @@ export function Settings() {
   return (
     <Page title="Settings">
       <Section title="You">
-        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+        <div data-tour="settings" className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
           <NameRow key={prefs.name} />
           <Toggle
             label="Change the greeting each day"
@@ -31,6 +32,16 @@ export function Settings() {
             checked={prefs.varyGreeting}
             onChange={(varyGreeting) => setPrefs({ varyGreeting })}
           />
+          <Row label="Tour" description="A quick look at everything Doable can do.">
+            <button
+              type="button"
+              onClick={startTour}
+              className="flex items-center gap-1.5 rounded-lg bg-sunken px-3 py-1.5 text-sm font-medium hover:text-accent"
+            >
+              <Sparkles className="size-4" />
+              Show me around
+            </button>
+          </Row>
         </div>
       </Section>
 

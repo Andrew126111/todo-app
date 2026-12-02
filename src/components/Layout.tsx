@@ -17,6 +17,7 @@ import { Capture } from './QuickAdd'
 import { AuroraBackdrop } from './Sky'
 import { TaskEditor } from './TaskEditor'
 import { Toaster } from './Toaster'
+import { Tour } from './Tour'
 
 export function Layout() {
   const [{ largeText }] = usePrefs()
@@ -46,6 +47,7 @@ export function Layout() {
       <DailyLoop />
       <FocusOverlay />
       <Toaster />
+      <Tour />
     </DataProvider>
   )
 }
