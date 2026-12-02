@@ -14,6 +14,8 @@ import { rankTasks } from '../lib/priority'
 import { useToday } from '../lib/useToday'
 
 const LENGTHS = [15, 25, 45, 60, 90]
+const MIN_LENGTH = 1
+const MAX_LENGTH = 240
 
 export function Focus() {
   const focus = useFocus()
@@ -35,7 +37,7 @@ function InProgress() {
         <Timer className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-rail-text">{focus.stage === 'feedback' ? 'Just finished' : 'Focusing now'}</p>
+        <p className="text-xs text-rail-text">{focus.stage === 'feedback' ? 'Just finished' : focus.stage === 'break' ? 'On a break' : 'Focusing now'}</p>
         <p className="truncate font-medium">{task?.title ?? 'Free focus'}</p>
       </div>
       <button
@@ -56,6 +58,8 @@ function Picker() {
   const [taskId, setTaskId] = useState<string | null>(() => params.get('for'))
   const [query, setQuery] = useState('')
   const [minutes, setMinutes] = useState<number | null>(null)
+  /** Typing your own length: the field's text, or null when a preset is picked. */
+  const [custom, setCustom] = useState<string | null>(null)
 
   const open = tasks.filter((t) => t.status === 'open' && !t.deletedAt && !t.parentId)
   const { overdue, today: dueToday } = todayTasks(tasks, today)
@@ -68,7 +72,9 @@ function Picker() {
 
   const selected = taskId ? tasks.find((t) => t.id === taskId) : undefined
   const suggestion = suggestFocusMinutes(focusSessions, tasks, selected?.listId ?? null, lists)
-  const length = minutes ?? suggestion.minutes
+  const customMinutes = custom === null ? null : Number.parseInt(custom, 10)
+  const customValid = customMinutes !== null && customMinutes >= MIN_LENGTH && customMinutes <= MAX_LENGTH
+  const length = custom !== null ? (customValid ? customMinutes : null) : (minutes ?? suggestion.minutes)
   const lengths = [...new Set([...LENGTHS, suggestion.minutes])].sort((a, b) => a - b)
 
   return (
@@ -117,11 +123,16 @@ function Picker() {
             key={m}
             type="button"
             role="radio"
-            aria-checked={length === m}
-            onClick={() => setMinutes(m)}
+            aria-checked={custom === null && length === m}
+            onClick={() => {
+              setMinutes(m)
+              setCustom(null)
+            }}
             className={clsx(
               'relative rounded-xl px-4 py-2 text-sm tabular-nums',
-              length === m ? 'bg-accent font-medium text-accent-text' : 'bg-sunken text-muted hover:text-text',
+              custom === null && length === m
+                ? 'bg-accent font-medium text-accent-text'
+                : 'bg-sunken text-muted hover:text-text',
             )}
           >
             {m} min
@@ -132,18 +143,54 @@ function Picker() {
             )}
           </button>
         ))}
+        {custom === null ? (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={false}
+            onClick={() => setCustom(String(length ?? suggestion.minutes))}
+            className="rounded-xl bg-sunken px-4 py-2 text-sm text-muted hover:text-text"
+          >
+            Custom
+          </button>
+        ) : (
+          <label
+            className={clsx(
+              'flex items-center gap-1.5 rounded-xl px-3 py-1 text-sm ring-2',
+              customValid ? 'bg-accent-soft ring-accent' : 'bg-sunken ring-rose-400',
+            )}
+          >
+            <input
+              type="number"
+              inputMode="numeric"
+              min={MIN_LENGTH}
+              max={MAX_LENGTH}
+              value={custom}
+              autoFocus
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setCustom(e.target.value)}
+              aria-label="Custom length in minutes"
+              aria-invalid={!customValid}
+              className="w-14 bg-transparent py-1 text-right font-medium tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+            />
+            <span className="text-muted">min</span>
+          </label>
+        )}
       </div>
-      <p className="mt-2 px-1 text-xs text-muted">
-        {suggestion.minutes} min suggested. {suggestion.reason}
+      <p className={clsx('mt-2 px-1 text-xs', custom !== null && !customValid ? 'text-rose-600 dark:text-rose-300' : 'text-muted')}>
+        {custom !== null && !customValid
+          ? `Pick between ${MIN_LENGTH} and ${MAX_LENGTH} minutes.`
+          : `${suggestion.minutes} min suggested. ${suggestion.reason}`}
       </p>
 
       <button
         type="button"
-        onClick={() => void startFocus(taskId, length)}
-        className="mt-7 flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-base font-medium text-accent-text transition-transform active:scale-[0.99] sm:w-auto sm:px-8"
+        disabled={length === null}
+        onClick={() => length !== null && void startFocus(taskId, length)}
+        className="mt-7 flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-3.5 text-base font-medium text-accent-text transition-transform active:scale-[0.99] disabled:opacity-50 sm:w-auto sm:px-8"
       >
         <Play className="size-5" />
-        Start {length} min
+        {length === null ? 'Start' : `Start ${length} min`}
       </button>
     </div>
   )

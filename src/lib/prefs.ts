@@ -18,6 +18,12 @@ export interface Prefs {
   focusFeedback: boolean
   /** Play a soft chime when a focus session's time is up. */
   focusSound: boolean
+  /** Pomodoro-style breaks after each finished focus session. */
+  breaks: boolean
+  breakMinutes: number
+  longBreakMinutes: number
+  /** Every this many rounds, the break is a long one. */
+  longBreakEvery: number
   /** How Today is ordered: by the app's ranking, or the order you dragged them into. */
   todaySort: 'smart' | 'manual'
   /** Day of the week (0 = Sunday) the weekly review is suggested. */
@@ -45,6 +51,10 @@ const DEFAULTS: Prefs = {
   lastWrapDate: null,
   focusFeedback: true,
   focusSound: true,
+  breaks: true,
+  breakMinutes: 5,
+  longBreakMinutes: 15,
+  longBreakEvery: 4,
   todaySort: 'smart',
   reviewDay: 0,
   lastReviewWeek: null,

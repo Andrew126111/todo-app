@@ -19,12 +19,25 @@ export interface ActiveFocus {
   pauses: number
   /** Full screen, or tucked away as a small pill while you look at something else. */
   expanded: boolean
-  /** 'feedback': the session ended and the 3 quick questions are showing. */
-  stage: 'running' | 'feedback'
+  /**
+   * 'feedback': the session ended and the 3 quick questions are showing.
+   * 'break': a Pomodoro-style break after a finished session.
+   */
+  stage: 'running' | 'feedback' | 'break'
   outcome: FocusSession['outcome']
+  /** Which round in a row this is (1, 2, 3…). Every few rounds the break is a long one. */
+  round?: number
+  breakMinutes?: number
+  /** When the break began (ms). */
+  breakStartedAt?: number
+  longBreak?: boolean
 }
 
 const KEY = 'focus'
+/** The last finished round and when it ended, so a session started soon after continues the count. */
+const ROUND_KEY = 'focusRound'
+/** A new session within this long of the last finished one counts as the next round. */
+const ROUND_GAP_MS = 30 * 60_000
 /** Ending within this long counts as a mis-tap: the session is removed, not recorded. */
 const CANCEL_WINDOW_MS = 60_000
 /** Sessions count as completed if they reach this share of the planned time. */
@@ -71,10 +84,33 @@ export function elapsedMs(focus: ActiveFocus, now = Date.now()): number {
   return focus.elapsedMs + (focus.runningSince ? Math.max(0, now - focus.runningSince) : 0)
 }
 
-export async function startFocus(taskId: string | null, plannedMinutes: number) {
+function nextRoundNumber(now = Date.now()): number {
+  try {
+    const last = JSON.parse(localStorage.getItem(ROUND_KEY) ?? 'null') as { round: number; at: number } | null
+    return last && now - last.at < ROUND_GAP_MS ? last.round + 1 : 1
+  } catch {
+    return 1
+  }
+}
+
+function rememberRound(round: number) {
+  try {
+    localStorage.setItem(ROUND_KEY, JSON.stringify({ round, at: Date.now() }))
+  } catch {
+    // Not important enough to fail over.
+  }
+}
+
+/** Whether the break after this round is a long one. */
+export function isLongBreak(round: number, every: number): boolean {
+  return every > 0 && round % every === 0
+}
+
+export async function startFocus(taskId: string | null, plannedMinutes: number, round = nextRoundNumber()) {
   if (state?.stage === 'running') await endFocus()
   const session = await startSession(taskId, plannedMinutes)
   set({
+    round,
     sessionId: session.id,
     taskId,
     plannedMinutes,
@@ -127,17 +163,51 @@ export async function endFocus(options: { taskDone?: boolean } = {}) {
     pauses: current.pauses,
     outcome,
   })
-  if (getPrefs().focusFeedback) {
-    set({ ...current, elapsedMs: active, runningSince: null, stage: 'feedback', outcome, expanded: true })
-  } else {
-    set(null)
-  }
+  if (outcome === 'completed') rememberRound(current.round ?? 1)
+  const ended: ActiveFocus = { ...current, elapsedMs: active, runningSince: null, outcome, expanded: true }
+  if (getPrefs().focusFeedback) set({ ...ended, stage: 'feedback' })
+  else afterSession(ended)
+}
+
+/** After a session (and its questions): a break if it was finished and breaks are on. */
+function afterSession(ended: ActiveFocus | null) {
+  const prefs = getPrefs()
+  if (!ended || !prefs.breaks || ended.outcome !== 'completed') return set(null)
+  const longBreak = isLongBreak(ended.round ?? 1, prefs.longBreakEvery)
+  set({
+    ...ended,
+    stage: 'break',
+    longBreak,
+    breakMinutes: longBreak ? prefs.longBreakMinutes : prefs.breakMinutes,
+    breakStartedAt: Date.now(),
+    expanded: true,
+  })
 }
 
 export async function submitFocusFeedback(feedback: NonNullable<FocusSession['feedback']>) {
   const current = state
-  set(null)
+  afterSession(current)
   if (current && Object.keys(feedback).length) await setSessionFeedback(current.sessionId, feedback)
+}
+
+/** Skips the questions (a break still follows if it's on). */
+export function skipFocusFeedback() {
+  afterSession(state)
+}
+
+/** Break time left, in ms (negative once it's over). */
+export function breakRemainingMs(focus: ActiveFocus, now = Date.now()): number {
+  return (focus.breakMinutes ?? 0) * 60_000 - Math.max(0, now - (focus.breakStartedAt ?? now))
+}
+
+export function extendBreak(minutes: number) {
+  if (state?.stage === 'break') set({ ...state, breakMinutes: (state.breakMinutes ?? 0) + minutes })
+}
+
+/** Ends the break and starts the next round: same length, same task if it's still open. */
+export function startNextRound(taskId: string | null) {
+  if (!state) return
+  return startFocus(taskId, state.plannedMinutes, (state.round ?? 1) + 1)
 }
 
 export function dismissFocus() {

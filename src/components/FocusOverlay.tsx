@@ -1,33 +1,41 @@
 import clsx from 'clsx'
-import { Check, Minimize2, Pause, Play, Plus, Square, Timer } from 'lucide-react'
+import { Check, Coffee, Minimize2, Pause, Play, Plus, Square, Timer } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { FocusSession } from '../db/types'
 import { useData } from '../hooks/DataContext'
 import {
   type ActiveFocus,
+  breakRemainingMs,
   dismissFocus,
   elapsedMs,
   endFocus,
+  extendBreak,
   extendFocus,
+  isLongBreak,
   pauseFocus,
   playChime,
   resumeFocus,
   setFocusExpanded,
+  skipFocusFeedback,
+  startNextRound,
   submitFocusFeedback,
   useFocus,
 } from '../lib/focusTimer'
-import { getPrefs } from '../lib/prefs'
+import { getPrefs, usePrefs } from '../lib/prefs'
 import { completeWithUndo } from '../lib/taskActions'
 
 /** The running focus session: full screen, or a small pill while you look around the app. */
 export function FocusOverlay() {
   const focus = useFocus()
-  const now = useTicker(focus?.stage === 'running' && !!focus.runningSince)
+  const now = useTicker((focus?.stage === 'running' && !!focus.runningSince) || focus?.stage === 'break')
   useTimeUpChime(focus, now)
   useTabTitle(focus, now)
 
   if (!focus) return null
   if (focus.stage === 'feedback') return <FeedbackScreen focus={focus} />
+  if (focus.stage === 'break') {
+    return focus.expanded ? <BreakScreen focus={focus} now={now} /> : <FocusPill focus={focus} now={now} />
+  }
   if (!focus.expanded) return <FocusPill focus={focus} now={now} />
   return <TimerScreen focus={focus} now={now} />
 }
@@ -72,6 +80,7 @@ function TimerScreen({ focus, now }: { focus: ActiveFocus; now: number }) {
         <span className="flex items-center gap-2 text-sm text-rail-text">
           <Timer className="size-4" />
           Focus · {focus.plannedMinutes} min
+          {(focus.round ?? 1) > 1 && <> · Round {focus.round}</>}
         </span>
         <button
           type="button"
@@ -136,17 +145,25 @@ function TimerScreen({ focus, now }: { focus: ActiveFocus; now: number }) {
 }
 
 function FocusPill({ focus, now }: { focus: ActiveFocus; now: number }) {
-  const remaining = focus.plannedMinutes * 60_000 - elapsedMs(focus, now)
+  const onBreak = focus.stage === 'break'
+  const remaining = onBreak ? breakRemainingMs(focus, now) : focus.plannedMinutes * 60_000 - elapsedMs(focus, now)
   return (
     <button
       type="button"
       onClick={() => setFocusExpanded(true)}
-      aria-label="Open focus timer"
+      aria-label={onBreak ? 'Open break timer' : 'Open focus timer'}
       className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-2 rounded-full bg-rail py-2 pr-4 pl-3 text-sm font-medium text-white shadow-xl ring-1 ring-white/10 md:right-6 md:bottom-6"
     >
-      <span className={clsx('size-2 rounded-full bg-accent', focus.runningSince && 'animate-pulse')} />
-      <span className="tabular-nums">{remaining > 0 ? clock(remaining) : `+${clock(-remaining)}`}</span>
-      {!focus.runningSince && <span className="text-rail-text">paused</span>}
+      {onBreak ? (
+        <Coffee className="size-4 text-accent" />
+      ) : (
+        <span className={clsx('size-2 rounded-full bg-accent', focus.runningSince && 'animate-pulse')} />
+      )}
+      <span className="tabular-nums">
+        {onBreak && remaining <= 0 ? 'Break over' : remaining > 0 ? clock(remaining) : `+${clock(-remaining)}`}
+      </span>
+      {onBreak && remaining > 0 && <span className="text-rail-text">break</span>}
+      {!onBreak && !focus.runningSince && <span className="text-rail-text">paused</span>}
     </button>
   )
 }
@@ -216,7 +233,7 @@ function FeedbackScreen({ focus }: { focus: ActiveFocus }) {
         <div className="mt-8 flex items-center justify-end gap-2">
           <button
             type="button"
-            onClick={dismissFocus}
+            onClick={skipFocusFeedback}
             className="rounded-xl px-4 py-2.5 text-sm text-rail-text hover:bg-white/10 hover:text-white"
           >
             Skip
@@ -233,6 +250,101 @@ function FeedbackScreen({ focus }: { focus: ActiveFocus }) {
           Answers help suggest better session lengths. Turn these questions off in Settings.
         </p>
       </div>
+    </div>
+  )
+}
+
+/** A Pomodoro-style break after a finished session, then the next round. */
+function BreakScreen({ focus, now }: { focus: ActiveFocus; now: number }) {
+  const { tasks } = useData()
+  const [prefs] = usePrefs()
+  const task = focus.taskId ? tasks.find((t) => t.id === focus.taskId) : undefined
+  const nextTaskId = task && task.status === 'open' && !task.deletedAt ? task.id : null
+  const planned = (focus.breakMinutes ?? 5) * 60_000
+  const remaining = breakRemainingMs(focus, now)
+  const over = remaining <= 0
+  const round = focus.round ?? 1
+  const every = prefs.longBreakEvery
+  const nextIsLongBreak = isLongBreak(round + 1, every)
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Break"
+      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-rail text-white animate-[fade-in_250ms_ease-out]"
+    >
+      <Glow />
+      <div className="relative flex items-center justify-between px-5 pt-[calc(1rem+env(safe-area-inset-top))]">
+        <span className="flex items-center gap-2 text-sm text-rail-text">
+          <Coffee className="size-4" />
+          {focus.longBreak ? 'Long break' : 'Break'} · {focus.breakMinutes} min
+        </span>
+        <button
+          type="button"
+          onClick={() => setFocusExpanded(false)}
+          aria-label="Minimize timer"
+          className="rounded-xl p-2 text-rail-text hover:bg-white/10 hover:text-white"
+        >
+          <Minimize2 className="size-5" />
+        </button>
+      </div>
+
+      <div className="relative flex flex-1 flex-col items-center justify-center px-6 text-center">
+        <p className="mb-2 font-display text-3xl leading-tight md:text-4xl">
+          {over ? 'Break’s over' : focus.longBreak ? 'Nice work. Take a real rest.' : 'Round done. Take a breather.'}
+        </p>
+        <p className="mb-8 text-sm text-rail-text">
+          {over
+            ? nextTaskId
+              ? `Ready for another round on “${task!.title}”?`
+              : 'Ready for another round?'
+            : focus.longBreak
+              ? 'Get up, get some water, look at something far away.'
+              : 'Stand up, stretch, rest your eyes.'}
+        </p>
+        <Ring progress={Math.min(1 - Math.max(remaining, 0) / planned, 1)} paused={false}>
+          <span className={clsx('font-display text-6xl tabular-nums md:text-7xl', over && 'text-accent')}>
+            {over ? '0:00' : clock(remaining)}
+          </span>
+          <span className="mt-1 text-sm text-rail-text">{over ? 'time to focus' : 'break left'}</span>
+        </Ring>
+
+        <RoundDots round={round} every={every} />
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <RoundButton onClick={() => void startNextRound(nextTaskId)} label={`Start round ${round + 1}`} primary={over}>
+            <Play className="size-5" />
+            {over ? `Start round ${round + 1}` : 'Skip break'}
+          </RoundButton>
+          {over && (
+            <RoundButton onClick={() => extendBreak(5)} label="5 more minutes of break">
+              <Plus className="size-5" /> 5 min
+            </RoundButton>
+          )}
+          <RoundButton onClick={dismissFocus} label="Done for now">
+            <Square className="size-4" />
+            Done for now
+          </RoundButton>
+        </div>
+        <p className="mt-4 text-xs text-rail-text">
+          Next round: {focus.plannedMinutes} min
+          {nextIsLongBreak && `, then a ${prefs.longBreakMinutes} min break`}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** Rounds done in the current set (a long break after every `every`). */
+function RoundDots({ round, every }: { round: number; every: number }) {
+  if (every < 2) return null
+  const done = ((round - 1) % every) + 1
+  return (
+    <div className="mt-6 flex items-center gap-2" role="img" aria-label={`${done} of ${every} rounds before a long break`}>
+      {Array.from({ length: every }, (_, i) => (
+        <span key={i} className={clsx('size-2 rounded-full', i < done ? 'bg-accent' : 'bg-white/15')} />
+      ))}
     </div>
   )
 }
@@ -366,8 +478,13 @@ function useTicker(running: boolean): number {
 /** Chimes once when the planned time is reached. */
 function useTimeUpChime(focus: ActiveFocus | null, now: number) {
   const chimed = useRef<string | null>(null)
-  const key = focus ? `${focus.sessionId}:${focus.plannedMinutes}` : null
-  const timeUp = !!focus && focus.stage === 'running' && elapsedMs(focus, now) >= focus.plannedMinutes * 60_000
+  const onBreak = focus?.stage === 'break'
+  const key = focus ? (onBreak ? `${focus.sessionId}:break:${focus.breakMinutes}` : `${focus.sessionId}:${focus.plannedMinutes}`) : null
+  const timeUp =
+    !!focus &&
+    (onBreak
+      ? breakRemainingMs(focus, now) <= 0
+      : focus.stage === 'running' && elapsedMs(focus, now) >= focus.plannedMinutes * 60_000)
   useEffect(() => {
     if (!timeUp || !key || chimed.current === key) return
     chimed.current = key
@@ -383,7 +500,12 @@ function useTabTitle(focus: ActiveFocus | null, now: number) {
           const remaining = focus.plannedMinutes * 60_000 - elapsedMs(focus, now)
           return `${remaining > 0 ? clock(remaining) : `+${clock(-remaining)}`} · Focus`
         })()
-      : null
+      : focus?.stage === 'break'
+        ? (() => {
+            const remaining = breakRemainingMs(focus, now)
+            return remaining > 0 ? `${clock(remaining)} · Break` : 'Break’s over'
+          })()
+        : null
   useEffect(() => {
     if (!label) return
     const original = document.title

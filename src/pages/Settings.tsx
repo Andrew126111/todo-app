@@ -148,6 +148,46 @@ export function Settings() {
             checked={prefs.focusSound}
             onChange={(focusSound) => setPrefs({ focusSound })}
           />
+          <Toggle
+            label="Breaks between rounds"
+            description="Pomodoro-style: a short break after each finished session, and a long one every few rounds."
+            checked={prefs.breaks}
+            onChange={(breaks) => setPrefs({ breaks })}
+          />
+          {prefs.breaks && (
+            <>
+              <Row label="Short break" description="After each finished session.">
+                <MinutesSelect
+                  value={prefs.breakMinutes}
+                  options={[3, 5, 10, 15]}
+                  label="Short break length"
+                  onChange={(breakMinutes) => setPrefs({ breakMinutes })}
+                />
+              </Row>
+              <Row label="Long break" description="A longer rest after a few rounds in a row.">
+                <MinutesSelect
+                  value={prefs.longBreakMinutes}
+                  options={[10, 15, 20, 30]}
+                  label="Long break length"
+                  onChange={(longBreakMinutes) => setPrefs({ longBreakMinutes })}
+                />
+              </Row>
+              <Row label="Long break every" description="How many rounds before a long break.">
+                <select
+                  value={prefs.longBreakEvery}
+                  onChange={(e) => setPrefs({ longBreakEvery: Number(e.target.value) })}
+                  aria-label="Rounds before a long break"
+                  className="rounded-lg bg-sunken px-2 py-1 text-sm outline-none"
+                >
+                  {[2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n}>
+                      {n} rounds
+                    </option>
+                  ))}
+                </select>
+              </Row>
+            </>
+          )}
         </div>
       </Section>
 
@@ -252,6 +292,35 @@ function PrivacyCard() {
         )}
       </div>
     </div>
+  )
+}
+
+function MinutesSelect({
+  value,
+  options,
+  label,
+  onChange,
+}: {
+  value: number
+  options: number[]
+  label: string
+  onChange: (minutes: number) => void
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      aria-label={label}
+      className="rounded-lg bg-sunken px-2 py-1 text-sm outline-none"
+    >
+      {[...new Set([...options, value])]
+        .sort((a, b) => a - b)
+        .map((m) => (
+          <option key={m} value={m}>
+            {m} min
+          </option>
+        ))}
+    </select>
   )
 }
 
