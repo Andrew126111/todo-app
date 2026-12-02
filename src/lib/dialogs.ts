@@ -1,7 +1,15 @@
 import { useSyncExternalStore } from 'react'
 
 /** App-wide dialogs that can be opened from anywhere. Only one is open at a time. */
-export type DialogName = 'quick' | 'dump' | 'morning' | 'evening' | 'sortInbox' | 'review'
+export type DialogName =
+  | 'quick'
+  | 'dump'
+  | 'morning'
+  | 'evening'
+  | 'sortInbox'
+  | 'review'
+  | 'weekly'
+  | 'schedule'
 
 let current: DialogName | null = null
 const listeners = new Set<() => void>()

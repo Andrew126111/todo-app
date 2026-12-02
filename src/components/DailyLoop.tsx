@@ -6,6 +6,7 @@ import { useToday } from '../lib/useToday'
 import { EveningWrap, MorningPlan } from './DailyPlan'
 import { Sheet } from './Sheet'
 import { ReviewOld, SortInbox } from './Sorters'
+import { WeeklyReview } from './WeeklyReview'
 
 /** Hosts the daily-routine dialogs and opens the morning plan on the first visit of the day. */
 export function DailyLoop() {
@@ -45,6 +46,9 @@ export function DailyLoop() {
       </Sheet>
       <Sheet open={dialog === 'review'} onClose={closeDialog} label="Review old tasks">
         <ReviewOld onDone={closeDialog} />
+      </Sheet>
+      <Sheet open={dialog === 'weekly'} onClose={closeDialog} label="Weekly review">
+        <WeeklyReview onClose={closeDialog} />
       </Sheet>
     </>
   )
