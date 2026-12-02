@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ArrowRight, Check, Moon, Sun, ChevronsRight, Trash2, X } from 'lucide-react'
+import { ArrowRight, CalendarClock, Check, ChevronsRight, Moon, Sun, Trash2, X } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { doneToday, inboxTasks, todayTasks, totalEstimate } from '../db/selectors'
@@ -9,7 +9,8 @@ import { useData } from '../hooks/DataContext'
 import { useDateShortcuts } from '../hooks/useDateShortcuts'
 import { colorHex } from '../lib/colors'
 import { formatDueDate, formatMinutes, formatShortDate, formatTime, fromISODate } from '../lib/dates'
-import { usePrefs } from '../lib/prefs'
+import { openDialog } from '../lib/dialogs'
+import { setPrefs, usePrefs } from '../lib/prefs'
 import { completeWithUndo } from '../lib/taskActions'
 import { showToast } from '../lib/toast'
 import { useHour } from '../lib/useHour'
@@ -268,6 +269,20 @@ function ReadyStep() {
           ? 'A clear day. Add things as they come up with the + button.'
           : `${count} ${count === 1 ? 'task' : 'tasks'} today${minutes ? `, about ${formatMinutes(minutes)}` : ''}. One at a time.`}
       </p>
+      {count > 1 && (
+        <button
+          type="button"
+          onClick={() => {
+            // Counts as finishing the morning plan.
+            setPrefs({ lastPlanDate: d.today })
+            openDialog('schedule')
+          }}
+          className="mt-4 flex items-center gap-1.5 rounded-lg bg-accent-soft px-3 py-1.5 text-sm font-medium text-accent"
+        >
+          <CalendarClock className="size-4" />
+          Suggest an order for my day
+        </button>
+      )}
     </div>
   )
 }

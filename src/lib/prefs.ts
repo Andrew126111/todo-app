@@ -30,9 +30,11 @@ export interface Prefs {
   dayEndHour: number
   /** Show patterns and suggestions on Insights. History is always kept so they can come back. */
   insights: boolean
+  /** Cards you said "Not now" to, and the date you did (they come back the next day). */
+  snoozed: Record<string, string>
 }
 
-export type PeakTime = 'morning' | 'midday' | 'afternoon' | 'evening' | 'night'
+export type PeakTime = 'morning' | 'afternoon' | 'evening' | 'night'
 
 const DEFAULTS: Prefs = {
   morningPlan: true,
@@ -49,6 +51,7 @@ const DEFAULTS: Prefs = {
   peakTime: null,
   dayEndHour: 22,
   insights: true,
+  snoozed: {},
 }
 
 const KEY = 'prefs'
@@ -88,4 +91,10 @@ export function usePrefs(): [Prefs, (changes: Partial<Prefs>) => void] {
     read,
   )
   return [prefs, setPrefs]
+}
+
+/** Hides a suggestion card for the rest of the day. */
+export function snoozeCard(key: string, today: string) {
+  const snoozed = Object.fromEntries(Object.entries(getPrefs().snoozed).filter(([, date]) => date === today))
+  setPrefs({ snoozed: { ...snoozed, [key]: today } })
 }

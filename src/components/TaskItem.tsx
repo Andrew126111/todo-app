@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { CalendarDays, Check, ChevronsRight, ListChecks, Repeat, StickyNote } from 'lucide-react'
-import { useState } from 'react'
+import { type CSSProperties, type ReactNode, useState } from 'react'
 import { reopenTask } from '../db/tasks'
 import type { Task } from '../db/types'
 import { describeRecurrence } from '../db/recurrence'
@@ -21,7 +21,20 @@ export interface TaskItemOptions {
   hideDate?: boolean
 }
 
-export function TaskItem({ task, hideList, hideDate }: { task: Task } & TaskItemOptions) {
+export function TaskItem({
+  task,
+  hideList,
+  hideDate,
+  handle,
+  className,
+  style,
+}: {
+  task: Task
+  /** A drag handle shown at the start of the card. */
+  handle?: ReactNode
+  className?: string
+  style?: CSSProperties
+} & TaskItemOptions) {
   const { tasks, listsById } = useData()
   const { openTask } = useOpenTask()
   const today = useToday()
@@ -104,7 +117,7 @@ export function TaskItem({ task, hideList, hideDate }: { task: Task } & TaskItem
   }
 
   return (
-    <li className="relative">
+    <li className={clsx('relative', className)} style={style} data-task-id={task.id}>
       {/* Revealed behind the card while swiping. */}
       {swipe.dx !== 0 && (
         <div
@@ -143,6 +156,7 @@ export function TaskItem({ task, hideList, hideDate }: { task: Task } & TaskItem
         )}
         style={swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : undefined}
       >
+        {handle}
         <div className="pt-px">
           <Checkbox
             checked={checked}

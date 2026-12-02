@@ -26,7 +26,10 @@ import { suggestFocusMinutes } from '../lib/focusLength'
 import { startFocus } from '../lib/focusTimer'
 import { completeWithUndo, deleteWithUndo } from '../lib/taskActions'
 import { useToday } from '../lib/useToday'
+import { suggestEffort } from '../lib/energy'
+import { explain } from '../lib/priority'
 import { breakdownReason } from '../lib/templates'
+import { useRanking } from '../hooks/useRanking'
 import { BreakDown } from './BreakDown'
 import { Checkbox } from './Checkbox'
 import { Sheet } from './Sheet'
@@ -99,6 +102,7 @@ function EditorBody({
 
   const presetIndex = RECURRENCE_PRESETS.findIndex((p) => sameRecurrence(p.rule, task.recurrence))
   const nudge = breakdownReason(task, postponeCounts.get(task.id) ?? 0, subtasks.length)
+  const effortHint = !task.effort && !done ? suggestEffort(task.title, task.listId, tasks, lists) : null
 
   if (breakingDown) return <BreakDown task={task} onDone={() => setBreakingDown(false)} />
 
@@ -284,6 +288,15 @@ function EditorBody({
               </Chip>
             ))}
           </div>
+          {effortHint && (
+            <button
+              type="button"
+              onClick={() => save({ effort: effortHint.effort })}
+              className="mt-1.5 text-left text-xs text-muted hover:text-accent"
+            >
+              Suggested: <span className="font-medium text-accent">{effortHint.effort}</span> ({effortHint.reason}). Tap to use.
+            </button>
+          )}
         </Field>
 
         <textarea
@@ -315,6 +328,8 @@ function EditorBody({
         {!task.parentId && (
           <Subtasks parent={task} subtasks={subtasks} onBreakDown={done ? undefined : () => setBreakingDown(true)} />
         )}
+
+        {!task.parentId && !done && <Ranking task={task} />}
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-faint">
@@ -457,6 +472,34 @@ function SubtaskRow({ sub }: { sub: Task }) {
         <X className="size-3.5" />
       </button>
     </li>
+  )
+}
+
+/** "Why is this ranked here?": the factors behind the smart order. */
+function Ranking({ task }: { task: Task }) {
+  const ranking = useRanking()
+  const { up, down } = explain(ranking.score(task))
+  if (!up.length && !down.length) return null
+  return (
+    <details className="group mt-5 rounded-xl bg-sunken px-3.5 py-2.5 text-sm">
+      <summary className="cursor-pointer list-none text-xs font-medium text-muted marker:hidden">
+        Why it's ranked where it is
+      </summary>
+      <ul className="mt-2 flex flex-col gap-1">
+        {up.map((f) => (
+          <li key={f.label} className="flex gap-2">
+            <span className="w-4 text-emerald-600 dark:text-emerald-400">+</span>
+            {f.label}
+          </li>
+        ))}
+        {down.map((f) => (
+          <li key={f.label} className="flex gap-2 text-muted">
+            <span className="w-4">−</span>
+            {f.label}
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 

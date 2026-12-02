@@ -5,6 +5,7 @@ import { getPrefs, setPrefs } from '../lib/prefs'
 import { useToday } from '../lib/useToday'
 import { EveningWrap, MorningPlan } from './DailyPlan'
 import { Sheet } from './Sheet'
+import { PlanDay } from './PlanDay'
 import { ReviewOld, SortInbox } from './Sorters'
 import { WeeklyReview } from './WeeklyReview'
 
@@ -46,6 +47,9 @@ export function DailyLoop() {
       </Sheet>
       <Sheet open={dialog === 'review'} onClose={closeDialog} label="Review old tasks">
         <ReviewOld onDone={closeDialog} />
+      </Sheet>
+      <Sheet open={dialog === 'schedule'} onClose={closeDialog} label="Plan my day">
+        <PlanDay onClose={closeDialog} />
       </Sheet>
       <Sheet open={dialog === 'weekly'} onClose={closeDialog} label="Weekly review">
         <WeeklyReview onClose={closeDialog} />

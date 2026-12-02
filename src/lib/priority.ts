@@ -1,5 +1,6 @@
 import type { Task } from '../db/types'
 import { formatDueDate, formatMinutes, formatTime, fromISODate } from './dates'
+import { effortOf } from './energy'
 import { plural } from './stats'
 
 /**
@@ -83,10 +84,11 @@ export function scoreTask(task: Task, ctx: RankContext): Ranked {
   }
 
   // Energy (only once the app knows your strong and weak times)
-  if (task.effort && ctx.energyNow) {
-    if (task.effort === 'hard' && ctx.energyNow === 'strong') add('Hard task, and this is one of your strong times', 10)
-    if (task.effort === 'hard' && ctx.energyNow === 'weak') add('Hard task at a time your energy is usually lower', -6)
-    if (task.effort === 'easy' && ctx.energyNow === 'weak') add('Easy task for a lower-energy time', 5)
+  const effort = effortOf(task)
+  if (effort && ctx.energyNow) {
+    if (effort === 'hard' && ctx.energyNow === 'strong') add('Hard task, and this is one of your strong times', 10)
+    if (effort === 'hard' && ctx.energyNow === 'weak') add('Hard task at a time your energy is usually lower', -6)
+    if (effort === 'easy' && ctx.energyNow === 'weak') add('Easy task for a lower-energy time', 5)
   }
 
   // Blocked by another task

@@ -1,27 +1,40 @@
-import { Archive, ArrowRight, Inbox, Moon, Sun } from 'lucide-react'
-import type { ReactNode } from 'react'
+import clsx from 'clsx'
+import { Archive, ArrowRight, CalendarCheck, CalendarClock, Inbox, Moon, Split, Sun, Timer } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { AddTask } from '../components/AddTask'
 import { EmptyState } from '../components/EmptyState'
 import { Page, SkyButton } from '../components/Page'
 import { Section } from '../components/Section'
+import { SortableTaskList } from '../components/SortableTaskList'
 import { TaskList } from '../components/TaskItem'
-import { doneToday, inboxTasks, sortTasks, staleTasks, todayTasks, totalEstimate } from '../db/selectors'
-import { moveTasks } from '../db/tasks'
+import { doneToday, inboxTasks, staleTasks, subtasksOf, todayTasks, totalEstimate } from '../db/selectors'
+import { addEnergyCheckin, moveTasks, setTaskOrder } from '../db/tasks'
+import type { EnergyCheckin, Task } from '../db/types'
 import { useData } from '../hooks/DataContext'
 import { useOpenTask } from '../hooks/useOpenTask'
-import { formatMinutes, fromISODate } from '../lib/dates'
+import { useRanking } from '../hooks/useRanking'
+import { formatMinutes, fromISODate, toISODate } from '../lib/dates'
 import { openDialog } from '../lib/dialogs'
-import { usePrefs } from '../lib/prefs'
+import { suggestFocusMinutes } from '../lib/focusLength'
+import { startFocus } from '../lib/focusTimer'
+import { snoozeCard, usePrefs } from '../lib/prefs'
+import { explain } from '../lib/priority'
+import { breakdownReason } from '../lib/templates'
 import { showToast } from '../lib/toast'
 import { useHour } from '../lib/useHour'
 import { useToday } from '../lib/useToday'
+import { reviewDue } from '../lib/weekly'
 
 export function Today() {
   const today = useToday()
   const hour = useHour()
   const [prefs, setPrefs] = usePrefs()
-  const { tasks, loaded } = useData()
-  const { overdue, today: dueToday } = todayTasks(tasks, today)
+  const { tasks, loaded, postponeCounts } = useData()
+  const { openTask } = useOpenTask()
+  const ranking = useRanking()
+  const sections = todayTasks(tasks, today)
+  const overdue = ranking.order(sections.overdue)
+  const dueToday = ranking.order(sections.today)
   const done = doneToday(tasks, today)
   const stale = staleTasks(tasks, today)
   const left = overdue.length + dueToday.length
@@ -36,6 +49,29 @@ export function Today() {
     )
     showToast(`Moved ${overdue.length} to today`, { label: 'Undo', run: undo })
   }
+
+  /** Saves a new position after dragging. Dragging in smart order switches to your own order. */
+  async function move(list: Task[], id: string, to: number) {
+    const ordered = list.filter((t) => t.id !== id)
+    ordered.splice(to, 0, list.find((t) => t.id === id)!)
+    const base = Math.min(...list.map((t) => t.order))
+    for (const [i, t] of ordered.entries()) {
+      const order = base + i
+      if (t.order !== order) await setTaskOrder(t.id, order)
+    }
+    if (prefs.todaySort === 'smart') {
+      setPrefs({ todaySort: 'manual' })
+      showToast('Switched to your order', { label: 'Use smart order', run: () => setPrefs({ todaySort: 'smart' }) })
+    }
+  }
+
+  const snoozed = (key: string) => prefs.snoozed[key] === today
+  const showReview = reviewDue(today, prefs.reviewDay, prefs.lastReviewWeek) && !snoozed('review')
+  const toBreakDown = [...overdue, ...dueToday].find(
+    (t) =>
+      !snoozed(`breakdown:${t.id}`) &&
+      breakdownReason(t, postponeCounts.get(t.id) ?? 0, subtasksOf(tasks, t.id).length),
+  )
 
   const nothingLeft = loaded && left === 0
   const showWrap =
@@ -52,7 +88,7 @@ export function Today() {
           {done.length + left > 0 && <ProgressRing done={done.length} total={done.length + left} />}
           <SkyButton onClick={() => openDialog(evening ? 'evening' : 'morning')}>
             {evening ? <Moon className="size-4" /> : <Sun className="size-4" />}
-            <span className="hidden sm:inline">{evening ? 'Wrap up' : 'Plan my day'}</span>
+            <span className="hidden sm:inline">{evening ? 'Wrap up' : 'Morning plan'}</span>
           </SkyButton>
         </>
       }
@@ -81,9 +117,43 @@ export function Today() {
         />
       )}
 
+      {showReview && (
+        <Card
+          icon={<CalendarCheck className="size-4" />}
+          text="Your weekly review is ready. About 2 minutes."
+          action="Start"
+          onAction={() => openDialog('weekly')}
+          onDismiss={() => snoozeCard('review', today)}
+        />
+      )}
+
+      {toBreakDown && (
+        <Card
+          icon={<Split className="size-4" />}
+          text={`“${toBreakDown.title}”: ${breakdownReason(toBreakDown, postponeCounts.get(toBreakDown.id) ?? 0, 0)}`}
+          action="Break it down"
+          onAction={() => openTask(toBreakDown.id, { breakdown: true })}
+          onDismiss={() => snoozeCard(`breakdown:${toBreakDown.id}`, today)}
+        />
+      )}
+
       <div className="mb-7">
         <AddTask defaults={{ dueDate: today }} placeholder="Add a task for today" />
       </div>
+
+      {left > 1 && (
+        <div className="-mt-3 mb-5 flex items-center justify-between gap-3">
+          <SortToggle />
+          <button
+            type="button"
+            onClick={() => openDialog('schedule')}
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+          >
+            <CalendarClock className="size-3.5" />
+            Plan my day
+          </button>
+        </div>
+      )}
 
       {overdue.length > 0 && (
         <Section
@@ -100,7 +170,7 @@ export function Today() {
             </button>
           }
         >
-          <TaskList tasks={overdue} />
+          <SortableTaskList tasks={overdue} onMove={(id, to) => void move(overdue, id, to)} />
         </Section>
       )}
 
@@ -109,7 +179,7 @@ export function Today() {
           title={`${dueToday.length} ${dueToday.length === 1 ? 'thing' : 'things'} today`}
           action={minutes > 0 && <span className="text-xs font-normal text-muted">≈ {formatMinutes(minutes)}</span>}
         >
-          <TaskList tasks={dueToday} hideDate />
+          <SortableTaskList tasks={dueToday} hideDate onMove={(id, to) => void move(dueToday, id, to)} />
         </Section>
       )}
 
@@ -139,31 +209,75 @@ function greeting(hour: number): string {
   return 'Hello, night owl'
 }
 
-/** Side column: the most important task right now, and the Inbox. */
+/** Side column: the best task to do now (and why), an energy check-in, and the Inbox. */
 function TodayAside() {
-  const { tasks } = useData()
+  const { tasks, focusSessions, lists } = useData()
   const today = useToday()
+  const [prefs] = usePrefs()
   const { openTask } = useOpenTask()
+  const ranking = useRanking()
   const { overdue, today: dueToday } = todayTasks(tasks, today)
-  const next = sortTasks([...overdue, ...dueToday])[0]
+  const top = ranking.rank([...overdue, ...dueToday])[0]
   const inbox = inboxTasks(tasks).length
+  const [showWhy, setShowWhy] = useState(false)
+  const why = top ? explain(top) : null
 
   return (
     <>
-      {next && (
+      {top && why && (
         <div className="rounded-3xl bg-rail p-5 text-white ring-1 ring-white/5">
           <p className="text-xs text-rail-text">Up next</p>
-          <p className="mt-1 mb-4 font-display text-[26px] leading-[1.1] break-words">{next.title}</p>
-          <button
-            type="button"
-            onClick={() => openTask(next.id)}
-            className="flex items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-medium text-accent-text"
-          >
-            Open
-            <ArrowRight className="size-4" />
-          </button>
+          <p className="mt-1 mb-3 font-display text-[26px] leading-[1.1] break-words">{top.task.title}</p>
+          {why.up.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={showWhy}
+              onClick={() => setShowWhy(!showWhy)}
+              className="mb-3 text-xs text-rail-text underline decoration-white/20 underline-offset-4 hover:text-white"
+            >
+              Why is this first?
+            </button>
+          )}
+          {showWhy && (
+            <ul className="mb-4 flex flex-col gap-1 text-xs">
+              {why.up.slice(0, 4).map((f) => (
+                <li key={f.label} className="flex gap-2">
+                  <span className="text-emerald-300">+</span>
+                  {f.label}
+                </li>
+              ))}
+              {why.down.slice(0, 2).map((f) => (
+                <li key={f.label} className="flex gap-2 text-rail-text">
+                  <span>−</span>
+                  {f.label}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const { minutes } = suggestFocusMinutes(focusSessions, tasks, top.task.listId, lists)
+                void startFocus(top.task.id, minutes)
+              }}
+              className="flex items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-medium text-accent-text"
+            >
+              <Timer className="size-4" />
+              Focus
+            </button>
+            <button
+              type="button"
+              onClick={() => openTask(top.task.id)}
+              className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-sm font-medium hover:bg-white/15"
+            >
+              Open
+              <ArrowRight className="size-4" />
+            </button>
+          </div>
         </div>
       )}
+      {prefs.energyCheckin && <EnergyCheck />}
       <div className="rounded-3xl border border-line bg-surface p-5 dark:bg-surface/70">
         <p className="flex items-center gap-2 text-xs text-muted">
           <Inbox className="size-3.5" />
@@ -185,6 +299,82 @@ function TodayAside() {
         )}
       </div>
     </>
+  )
+}
+
+const ENERGY_LABELS = ['Very low', 'Low', 'Okay', 'Good', 'Great']
+
+/** One tap to note your energy now. Helps "Plan my day" learn your strong times. */
+function EnergyCheck() {
+  const { energyCheckins } = useData()
+  const hour = useHour()
+  const today = useToday()
+  const last = energyCheckins.at(-1)
+  // A check-in counts for 3 hours.
+  const recent = last && toISODate(new Date(last.at)) === today && hour - new Date(last.at).getHours() < 3
+
+  return (
+    <div className="rounded-3xl border border-line bg-surface p-5 dark:bg-surface/70">
+      <p className="text-xs text-muted">Energy right now</p>
+      {recent ? (
+        <p className="mt-2 text-sm">
+          {ENERGY_LABELS[last.level - 1]}{' '}
+          <span className="text-muted">
+            at {new Date(last.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+          </span>
+        </p>
+      ) : (
+        <div role="group" aria-label="Energy level" className="mt-2.5 flex items-end gap-1.5">
+          {([1, 2, 3, 4, 5] as EnergyCheckin['level'][]).map((level) => (
+            <button
+              key={level}
+              type="button"
+              title={ENERGY_LABELS[level - 1]}
+              aria-label={ENERGY_LABELS[level - 1]}
+              onClick={() => {
+                void addEnergyCheckin(level)
+                showToast(`Energy noted: ${ENERGY_LABELS[level - 1].toLowerCase()}`)
+              }}
+              className="group flex h-9 flex-1 items-end justify-center rounded-lg bg-sunken p-1 hover:bg-accent-soft"
+            >
+              <span
+                className="w-2 rounded-full bg-faint group-hover:bg-accent"
+                style={{ height: `${level * 20}%` }}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SortToggle() {
+  const [prefs, setPrefs] = usePrefs()
+  return (
+    <div role="radiogroup" aria-label="Order" className="flex gap-0.5 rounded-xl bg-sunken p-0.5">
+      {(
+        [
+          ['smart', 'Smart order'],
+          ['manual', 'My order'],
+        ] as const
+      ).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          role="radio"
+          aria-checked={prefs.todaySort === value}
+          onClick={() => setPrefs({ todaySort: value })}
+          title={value === 'smart' ? 'Ranked by deadline, priority and more' : 'The order you dragged them into'}
+          className={clsx(
+            'rounded-lg px-2.5 py-1 text-xs',
+            prefs.todaySort === value ? 'bg-surface font-medium shadow-sm' : 'text-muted hover:text-text',
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
 
