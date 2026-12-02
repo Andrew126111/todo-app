@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { Link } from 'react-router'
 import { Archive, ArrowRight, CalendarCheck, CalendarClock, Inbox, Moon, Split, Sun, Timer } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { AddTask } from '../components/AddTask'
@@ -279,10 +280,11 @@ function TodayAside() {
       )}
       {prefs.energyCheckin && <EnergyCheck />}
       <div className="rounded-3xl border border-line bg-surface p-5 dark:bg-surface/70">
-        <p className="flex items-center gap-2 text-xs text-muted">
+        <Link to="/inbox" className="flex items-center gap-2 text-xs text-muted hover:text-accent">
           <Inbox className="size-3.5" />
           Inbox
-        </p>
+          <ArrowRight className="size-3" />
+        </Link>
         {inbox > 0 ? (
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-sm">{inbox} to sort</span>

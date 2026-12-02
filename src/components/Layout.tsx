@@ -135,7 +135,7 @@ function Dock() {
   const { pathname } = useLocation()
   // On More's sub-pages, only "More" lights up.
   const dockActive = (item: NavItem) =>
-    item.to === '/more' ? isActive(item, pathname) : pathname.startsWith(item.to)
+    item.to === '/more' || item.to === '/lists' ? isActive(item, pathname) : pathname.startsWith(item.to)
 
   return (
     <nav
@@ -154,7 +154,8 @@ function Dock() {
         <Plus className="size-6" strokeWidth={2.5} />
       </button>
       {dockRight.map((item) => (
-        <DockLink key={item.to} item={item} active={dockActive(item)} />
+        // The Inbox lives under More on phones, so More carries its count.
+        <DockLink key={item.to} item={item} active={dockActive(item)} count={item.to === '/more' ? counts['/inbox'] : undefined} />
       ))}
     </nav>
   )

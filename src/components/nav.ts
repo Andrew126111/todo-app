@@ -30,14 +30,14 @@ export const railNav: NavItem[] = [
 export const settingsNav: NavItem = { to: '/settings', label: 'Settings', icon: Settings }
 
 /** Phone dock: two on each side of the add button. */
-export const dockLeft: NavItem[] = [railNav[0], railNav[1]]
+export const dockLeft: NavItem[] = [railNav[0], railNav[2]]
 export const dockRight: NavItem[] = [
-  railNav[2],
-  { to: '/more', label: 'More', icon: Menu, also: ['/lists', '/tags', '/focus', '/insights', '/settings'] },
+  railNav[3],
+  { to: '/more', label: 'More', icon: Menu, also: ['/inbox', '/focus', '/insights', '/settings'] },
 ]
 
 /** Items on the phone's More page. */
-export const moreNav: NavItem[] = [railNav[3], railNav[4], railNav[5], settingsNav]
+export const moreNav: NavItem[] = [railNav[1], railNav[4], railNav[5], settingsNav]
 
 export function isActive(item: NavItem, pathname: string): boolean {
   return [item.to, ...(item.also ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`))
