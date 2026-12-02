@@ -8,6 +8,7 @@ import {
   Hourglass,
   List as ListIcon,
   Repeat,
+  Split,
   Timer,
   Trash2,
   X,
@@ -25,6 +26,8 @@ import { suggestFocusMinutes } from '../lib/focusLength'
 import { startFocus } from '../lib/focusTimer'
 import { completeWithUndo, deleteWithUndo } from '../lib/taskActions'
 import { useToday } from '../lib/useToday'
+import { breakdownReason } from '../lib/templates'
+import { BreakDown } from './BreakDown'
 import { Checkbox } from './Checkbox'
 import { Sheet } from './Sheet'
 import { TagInput } from './TagInput'
@@ -34,7 +37,7 @@ const EFFORTS: Effort[] = ['easy', 'medium', 'hard']
 
 /** Opens for whichever task is in the URL (?task=id). Changes save immediately. */
 export function TaskEditor() {
-  const { openTaskId, closeTask } = useOpenTask()
+  const { openTaskId, closeTask, breakdown } = useOpenTask()
   const { tasks, loaded } = useData()
   const task = openTaskId ? tasks.find((t) => t.id === openTaskId && !t.deletedAt) : undefined
 
@@ -45,13 +48,22 @@ export function TaskEditor() {
 
   return (
     <Sheet open={!!task} onClose={closeTask} label="Edit task">
-      {task && <EditorBody key={task.id} task={task} onClose={closeTask} />}
+      {task && <EditorBody key={task.id} task={task} onClose={closeTask} startInBreakdown={breakdown} />}
     </Sheet>
   )
 }
 
-function EditorBody({ task, onClose }: { task: Task; onClose: () => void }) {
-  const { tasks, lists, focusSessions } = useData()
+function EditorBody({
+  task,
+  onClose,
+  startInBreakdown,
+}: {
+  task: Task
+  onClose: () => void
+  startInBreakdown: boolean
+}) {
+  const { tasks, lists, focusSessions, postponeCounts } = useData()
+  const [breakingDown, setBreakingDown] = useState(startInBreakdown && !task.parentId)
   const today = useToday()
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes)
@@ -86,6 +98,9 @@ function EditorBody({ task, onClose }: { task: Task; onClose: () => void }) {
   }
 
   const presetIndex = RECURRENCE_PRESETS.findIndex((p) => sameRecurrence(p.rule, task.recurrence))
+  const nudge = breakdownReason(task, postponeCounts.get(task.id) ?? 0, subtasks.length)
+
+  if (breakingDown) return <BreakDown task={task} onDone={() => setBreakingDown(false)} />
 
   return (
     <div className="flex flex-col">
@@ -281,7 +296,25 @@ function EditorBody({ task, onClose }: { task: Task; onClose: () => void }) {
           className="field-sizing-content mt-3 min-h-20 w-full resize-none rounded-xl bg-sunken px-3 py-2.5 text-sm outline-none placeholder:text-faint focus:ring-2 focus:ring-accent/40"
         />
 
-        {!task.parentId && <Subtasks parent={task} subtasks={subtasks} />}
+        {nudge && (
+          <div className="mt-4 flex items-center gap-3 rounded-xl bg-accent-soft px-3.5 py-2.5">
+            <Split className="size-4 shrink-0 text-accent" />
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="font-medium">Want to break this down?</span> <span className="text-muted">{nudge}</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => setBreakingDown(true)}
+              className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-text"
+            >
+              Break it down
+            </button>
+          </div>
+        )}
+
+        {!task.parentId && (
+          <Subtasks parent={task} subtasks={subtasks} onBreakDown={done ? undefined : () => setBreakingDown(true)} />
+        )}
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-faint">
@@ -319,7 +352,15 @@ function EditorBody({ task, onClose }: { task: Task; onClose: () => void }) {
   )
 }
 
-function Subtasks({ parent, subtasks }: { parent: Task; subtasks: Task[] }) {
+function Subtasks({
+  parent,
+  subtasks,
+  onBreakDown,
+}: {
+  parent: Task
+  subtasks: Task[]
+  onBreakDown?: () => void
+}) {
   const [draft, setDraft] = useState('')
   const done = subtasks.filter((s) => s.status === 'done').length
 
@@ -334,11 +375,23 @@ function Subtasks({ parent, subtasks }: { parent: Task; subtasks: Task[] }) {
     <section className="mt-5">
       <h3 className="mb-1 flex items-center justify-between text-[11px] font-semibold tracking-wider text-faint uppercase">
         Subtasks
-        {subtasks.length > 0 && (
-          <span className="font-normal tracking-normal normal-case">
-            {done} of {subtasks.length}
-          </span>
-        )}
+        <span className="flex items-center gap-3 font-normal tracking-normal normal-case">
+          {subtasks.length > 0 && (
+            <span>
+              {done} of {subtasks.length}
+            </span>
+          )}
+          {onBreakDown && (
+            <button
+              type="button"
+              onClick={onBreakDown}
+              className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-accent hover:bg-accent-soft"
+            >
+              <Split className="size-3.5" />
+              Break it down
+            </button>
+          )}
+        </span>
       </h3>
       <ul>
         {subtasks.map((sub) => (

@@ -192,6 +192,25 @@ export async function markReviewed(id: string): Promise<Task> {
   })
 }
 
+/** Adds steps to a task, in order, after any it already has. */
+export async function addSubtasks(parentId: string, titles: string[]): Promise<Task[]> {
+  return db.transaction('rw', db.tasks, db.taskEvents, async () => {
+    const parent = await getExisting(parentId)
+    const existing = await db.tasks.where('parentId').equals(parentId).toArray()
+    const start = Math.max(Date.now(), ...existing.map((t) => t.order + 1))
+    const created: Task[] = []
+    for (const [i, title] of titles.map((t) => t.trim()).filter(Boolean).entries()) {
+      created.push(await createTask({ title, parentId, listId: parent.listId, order: start + i }, { breakdown: true }))
+    }
+    return created
+  })
+}
+
+/** Sets a task's position in your own order (after dragging). Not recorded as an edit. */
+export async function setTaskOrder(id: string, order: number) {
+  await db.tasks.update(id, { order, updatedAt: now() })
+}
+
 /** Moves several tasks to one date. Returns a function that puts them back. */
 export async function moveTasks(ids: string[], dueDate: string | null): Promise<() => Promise<void>> {
   const before = await db.tasks.bulkGet(ids)

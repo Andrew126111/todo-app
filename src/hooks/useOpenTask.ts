@@ -8,11 +8,15 @@ import { useSearchParams } from 'react-router'
 export function useOpenTask() {
   const [params, setParams] = useSearchParams()
   const openTaskId = params.get('task')
+  /** Open straight into "Break it down". */
+  const breakdown = params.get('step') === 'breakdown'
 
   const openTask = useCallback(
-    (id: string) =>
+    (id: string, options: { breakdown?: boolean } = {}) =>
       setParams((p) => {
         p.set('task', id)
+        if (options.breakdown) p.set('step', 'breakdown')
+        else p.delete('step')
         return p
       }),
     [setParams],
@@ -23,6 +27,7 @@ export function useOpenTask() {
       setParams(
         (p) => {
           p.delete('task')
+          p.delete('step')
           return p
         },
         { replace: true },
@@ -30,5 +35,5 @@ export function useOpenTask() {
     [setParams],
   )
 
-  return { openTaskId, openTask, closeTask }
+  return { openTaskId, openTask, closeTask, breakdown }
 }
