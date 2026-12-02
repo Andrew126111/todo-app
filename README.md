@@ -1,6 +1,6 @@
-# Todo App
+# Doable
 
-A personal to-do web app that keeps you organized: fast capture, a simple daily routine, and insights from how you actually work. Free to run, works on desktop and phone.
+Doable is a to-do web app that keeps you organized: fast capture, a simple daily routine, and insights from how you actually work. Free to run, works on desktop and phone.
 
 **Live app:** https://andrew126111.github.io/todo-app/ (install it from your phone's browser: Share → Add to Home Screen on iPhone, or the install prompt on Android).
 

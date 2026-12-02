@@ -9,7 +9,7 @@ import { todayISO } from './dates'
 export async function exportAll() {
   const data: Record<string, unknown> = {
     exportedAt: new Date().toISOString(),
-    app: 'Todo',
+    app: 'Doable',
     settings: getPrefs(),
   }
   for (const table of SYNCED_TABLES) {
@@ -21,7 +21,7 @@ export async function exportAll() {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `todo-export-${todayISO()}.json`
+  a.download = `doable-export-${todayISO()}.json`
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

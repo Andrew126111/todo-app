@@ -58,7 +58,7 @@ function Intro() {
   const [prefs, setPrefs] = usePrefs()
   return (
     <>
-      <h2 className="font-display text-4xl leading-tight">Welcome</h2>
+      <h2 className="font-display text-4xl leading-tight">Welcome to Doable</h2>
       <p className="mt-2 mb-4 text-muted">A calm place for everything on your mind, and help doing it one thing at a time.</p>
       <label className="mb-6 flex flex-col gap-1">
         <span className="text-sm font-medium">What should we call you?</span>

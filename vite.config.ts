@@ -17,8 +17,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Todo',
-        short_name: 'Todo',
+        name: 'Doable',
+        short_name: 'Doable',
         description: 'A calm to-do list that follows your day.',
         theme_color: '#efb04a',
         background_color: '#fbf8f4',

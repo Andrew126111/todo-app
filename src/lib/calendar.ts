@@ -23,7 +23,7 @@ export function buildICS(task: Task, now = new Date(), appUrl = ''): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Todo//Tasks//EN',
+    'PRODID:-//Doable//Tasks//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${task.id}@todo-app`,
@@ -42,7 +42,7 @@ export function buildICS(task: Task, now = new Date(), appUrl = ''): string {
 
   if (task.recurrence) lines.push(`RRULE:${rrule(task.recurrence)}`)
 
-  const notes = [task.notes.trim(), appUrl && `Open in Todo: ${appUrl}`].filter(Boolean).join('\n\n')
+  const notes = [task.notes.trim(), appUrl && `Open in Doable: ${appUrl}`].filter(Boolean).join('\n\n')
   if (notes) lines.push(`DESCRIPTION:${escapeText(notes)}`)
   if (appUrl) lines.push(`URL:${appUrl}`)
 
