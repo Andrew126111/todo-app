@@ -5,6 +5,7 @@ import {
   Layers,
   type LucideIcon,
   Menu,
+  Rows3,
   Search,
   Settings,
   Sun,
@@ -24,6 +25,7 @@ export const railNav: NavItem[] = [
   { to: '/today', label: 'Today', icon: Sun },
   { to: '/inbox', label: 'Inbox', icon: Inbox },
   { to: '/upcoming', label: 'Upcoming', icon: CalendarDays },
+  { to: '/all', label: 'All tasks', icon: Rows3 },
   { to: '/lists', label: 'Lists', icon: Layers, also: ['/tags'] },
   { to: '/focus', label: 'Focus', icon: Timer },
   { to: '/insights', label: 'Insights', icon: ChartNoAxesColumn },
@@ -36,12 +38,12 @@ export const accountNav: NavItem = { to: '/account', label: 'Account', icon: Use
 /** Phone dock: two on each side of the add button. */
 export const dockLeft: NavItem[] = [railNav[0], railNav[2]]
 export const dockRight: NavItem[] = [
-  railNav[3],
-  { to: '/more', label: 'More', icon: Menu, also: ['/inbox', '/search', '/focus', '/insights', '/settings', '/account'] },
+  railNav[4],
+  { to: '/more', label: 'More', icon: Menu, also: ['/all', '/inbox', '/search', '/focus', '/insights', '/settings', '/account'] },
 ]
 
 /** Items on the phone's More page. */
-export const moreNav: NavItem[] = [railNav[6], railNav[1], railNav[4], railNav[5], accountNav, settingsNav]
+export const moreNav: NavItem[] = [railNav[3], railNav[7], railNav[1], railNav[5], railNav[6], accountNav, settingsNav]
 
 export function isActive(item: NavItem, pathname: string): boolean {
   return [item.to, ...(item.also ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`))

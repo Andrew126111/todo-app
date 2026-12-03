@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { allTags, doneToday, inboxTasks, listTasks, searchTasks, staleTasks, tasksByDate, todayTasks } from './selectors'
-import type { Task } from './types'
+import { allByDate, allByList, allTags, doneToday, inboxTasks, listTasks, searchTasks, staleTasks, tasksByDate, todayTasks } from './selectors'
+import type { List, Section, Task } from './types'
 
 let n = 0
 function task(fields: Partial<Task>): Task {
@@ -149,5 +149,58 @@ describe('searchTasks', () => {
   })
   it('leaves out done tasks unless asked, and never shows deleted ones', () => {
     expect(ids('chem', true)).toEqual(['c', 'a', 'd'])
+  })
+})
+
+describe('allByDate', () => {
+  it('groups open tasks by when they are due', () => {
+    const groups = allByDate(
+      [
+        task({ title: 'late', dueDate: '2026-11-28' }),
+        task({ title: 'now', dueDate: today }),
+        task({ title: 'next', dueDate: '2026-12-02' }),
+        task({ title: 'friday', dueDate: '2026-12-04' }),
+        task({ title: 'final', dueDate: '2026-12-15' }),
+        task({ title: 'someday' }),
+        task({ title: 'finished', status: 'done' }),
+        task({ title: 'step', parentId: 'x', dueDate: today }),
+      ],
+      today,
+    )
+    expect(groups.map((g) => [g.label, titles(g.tasks)])).toEqual([
+      ['Overdue', ['late']],
+      ['Today', ['now']],
+      ['Tomorrow', ['next']],
+      ['Next 7 days', ['friday']],
+      ['Later', ['final']],
+      ['No date', ['someday']],
+    ])
+  })
+})
+
+describe('allByList', () => {
+  it('groups by list, then each section, with Inbox last', () => {
+    const school = { id: 'school', name: 'School' } as List
+    const home = { id: 'home', name: 'Home' } as List
+    const bio = { id: 'bio', listId: 'school', name: 'Bio' } as Section
+    const chem = { id: 'chem', listId: 'school', name: 'Chem' } as Section
+    const groups = allByList(
+      [
+        task({ title: 'loose', listId: 'school' }),
+        task({ title: 'cells', listId: 'school', sectionId: 'bio', dueDate: '2026-12-05' }),
+        task({ title: 'quiz', listId: 'school', sectionId: 'bio', dueDate: '2026-12-02' }),
+        task({ title: 'laundry', listId: 'home' }),
+        task({ title: 'stray' }),
+        task({ title: 'orphan', listId: 'gone' }),
+      ],
+      [school, home],
+      [bio, chem],
+    )
+    expect(groups.map((g) => [g.parent ?? '', g.label, titles(g.tasks)])).toEqual([
+      ['', 'School', ['loose']],
+      ['School', 'Bio', ['quiz', 'cells']],
+      ['', 'Home', ['laundry']],
+      ['', 'Inbox', ['stray', 'orphan']],
+    ])
   })
 })

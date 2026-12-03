@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { CalendarDays, Check, ChevronsRight, Link2, ListChecks, Repeat, StickyNote } from 'lucide-react'
+import { CalendarDays, Check, ChevronsRight, Link2, ListChecks, Repeat, StickyNote, Timer } from 'lucide-react'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 import { reopenTask } from '../db/tasks'
 import type { Task } from '../db/types'
@@ -7,6 +7,7 @@ import { describeRecurrence } from '../db/recurrence'
 import { subtasksOf } from '../db/selectors'
 import { useData } from '../hooks/DataContext'
 import { useOpenTask } from '../hooks/useOpenTask'
+import { useStartFocus } from '../hooks/useStartFocus'
 import { SWIPE_THRESHOLD, useSwipe } from '../hooks/useSwipe'
 import { PRIORITY_STYLES, colorHex } from '../lib/colors'
 import { formatDueDate, formatTime } from '../lib/dates'
@@ -37,6 +38,7 @@ export function TaskItem({
 } & TaskItemOptions) {
   const { tasks, listsById, sectionsById } = useData()
   const { openTask } = useOpenTask()
+  const focusOn = useStartFocus()
   const today = useToday()
   // Shows the check right away, then completes after a beat so the motion is visible.
   const [completing, setCompleting] = useState(false)
@@ -211,6 +213,19 @@ export function TaskItem({
             </div>
           )}
         </button>
+        {!checked && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!swipe.justSwiped.current) focusOn(task)
+            }}
+            aria-label={`Focus on "${task.title}"`}
+            title="Focus on this"
+            className="-my-1 -mr-1.5 shrink-0 self-center rounded-xl p-2 text-faint transition-opacity hover:bg-accent-soft hover:text-accent md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+          >
+            <Timer className="size-[18px]" />
+          </button>
+        )}
       </div>
     </li>
   )

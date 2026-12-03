@@ -35,6 +35,7 @@ import { suggestEffort } from '../lib/energy'
 import { explain } from '../lib/priority'
 import { breakdownReason } from '../lib/templates'
 import { useRanking } from '../hooks/useRanking'
+import { PlanBackwards } from './PlanBackwards'
 import { BreakDown } from './BreakDown'
 import { Checkbox } from './Checkbox'
 import { Sheet } from './Sheet'
@@ -161,6 +162,20 @@ function EditorBody({
             className="field-sizing-content w-full resize-none bg-transparent text-lg leading-snug font-semibold outline-none"
           />
         </div>
+        {!done && (
+          <button
+            type="button"
+            onClick={() => {
+              const { minutes } = suggestFocusMinutes(focusSessions, tasks, task.listId, lists)
+              onClose()
+              void startFocus(task.id, minutes)
+            }}
+            className="mt-0.5 flex shrink-0 items-center gap-1.5 rounded-xl bg-accent-soft px-3 py-1.5 text-sm font-medium text-accent hover:brightness-95"
+          >
+            <Timer className="size-4" />
+            Focus
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}
@@ -195,6 +210,8 @@ function EditorBody({
             )}
           </div>
         </Field>
+
+        <PlanBackwards task={task} />
 
         {task.dueDate && (
           <Field icon={Clock} label="Time">
@@ -421,20 +438,6 @@ function EditorBody({
           Created{' '}
           {new Date(task.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
         </span>
-        {!done && (
-          <button
-            type="button"
-            onClick={() => {
-              const { minutes } = suggestFocusMinutes(focusSessions, tasks, task.listId, lists)
-              onClose()
-              void startFocus(task.id, minutes)
-            }}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-accent hover:bg-accent-soft"
-          >
-            <Timer className="size-4" />
-            Focus
-          </button>
-        )}
         <button
           type="button"
           onClick={() => {

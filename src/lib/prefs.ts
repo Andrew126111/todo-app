@@ -46,6 +46,8 @@ export interface Prefs {
   welcomed: boolean
   /** Cards you said "Not now" to, and the date you did (they come back the next day). */
   snoozed: Record<string, string>
+  /** How the All tasks page groups things. */
+  allGroup: 'date' | 'list'
   /** Pip, the little bird on each page. */
   pip: boolean
   /** Bigger text and buttons everywhere. */
@@ -83,6 +85,7 @@ const DEFAULTS: Prefs = {
   foldedSections: {},
   largeText: false,
   pip: true,
+  allGroup: 'date',
 }
 
 const KEY = 'prefs'

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { Check, CircleSlash, Play, Search, Timer } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { EmptyState } from '../components/EmptyState'
 import { Page } from '../components/Page'
@@ -64,11 +64,22 @@ function Picker() {
   const open = tasks.filter((t) => t.status === 'open' && !t.deletedAt && !t.parentId)
   const { overdue, today: dueToday } = todayTasks(tasks, today)
   const ranked = rankTasks([...overdue, ...dueToday], { tasks, today, postponeCounts }).map((r) => r.task)
-  const candidates = useMemo(() => {
+  const weekAhead = toISODate(addDays(fromISODate(today), 7))
+  // Without a search: today's tasks first, then what's coming up, then tasks with no date.
+  const groups = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (q) return open.filter((t) => t.title.toLowerCase().includes(q)).slice(0, 8)
-    return ranked.slice(0, 6)
-  }, [query, open, ranked])
+    if (q) return [{ label: '', tasks: open.filter((t) => t.title.toLowerCase().includes(q)).slice(0, 8) }]
+    const coming = open
+      .filter((t) => t.dueDate && t.dueDate > today && t.dueDate <= weekAhead)
+      .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!) || a.order - b.order)
+    const noDate = open.filter((t) => !t.dueDate).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    return [
+      { label: 'Today', tasks: ranked.slice(0, 5) },
+      { label: 'Coming up', tasks: coming.slice(0, 4) },
+      { label: 'No date', tasks: noDate.slice(0, 4) },
+    ].filter((g) => g.tasks.length > 0)
+  }, [query, open, ranked, today, weekAhead])
+  const candidates = groups.flatMap((g) => g.tasks)
 
   const selected = taskId ? tasks.find((t) => t.id === taskId) : undefined
   const suggestion = suggestFocusMinutes(focusSessions, tasks, selected?.listId ?? null, lists)
@@ -90,13 +101,21 @@ function Picker() {
           className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
         />
       </label>
-      {!query && candidates.length > 0 && <p className="mb-1.5 px-1 text-xs text-muted">From today</p>}
       <ul className="flex flex-col gap-1.5" role="radiogroup" aria-label="Task to focus on">
         {selected && !candidates.includes(selected) && (
           <TaskChoice task={selected} active onSelect={() => setTaskId(selected.id)} />
         )}
-        {candidates.map((t) => (
-          <TaskChoice key={t.id} task={t} active={t.id === taskId} onSelect={() => setTaskId(t.id)} />
+        {groups.map((group) => (
+          <Fragment key={group.label || 'results'}>
+            {group.label && (
+              <li role="presentation" className="mt-1.5 px-1 text-xs text-muted first:mt-0">
+                {group.label}
+              </li>
+            )}
+            {group.tasks.map((t) => (
+              <TaskChoice key={t.id} task={t} active={t.id === taskId} onSelect={() => setTaskId(t.id)} />
+            ))}
+          </Fragment>
         ))}
         <li>
           <button

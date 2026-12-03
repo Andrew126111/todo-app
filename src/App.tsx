@@ -24,6 +24,7 @@ export default function App() {
           <Route path="today" element={<Today />} />
           <Route path="inbox" element={<Inbox />} />
           <Route path="upcoming" element={<Upcoming />} />
+          <Route path="all" element={page(() => import('./pages/AllTasks'), 'AllTasks')} />
           <Route path="lists" element={page(() => import('./pages/Lists'), 'Lists')} />
           <Route path="lists/:listId" element={page(() => import('./pages/ListPage'), 'ListPage')} />
           <Route path="tags/:tag" element={page(() => import('./pages/TagPage'), 'TagPage')} />
