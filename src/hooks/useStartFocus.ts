@@ -1,13 +1,7 @@
 import type { Task } from '../db/types'
-import { suggestFocusMinutes } from '../lib/focusLength'
-import { startFocus } from '../lib/focusTimer'
-import { useData } from './DataContext'
+import { openFocusStart } from '../lib/focusStart'
 
-/** Starts a focus round on a task, with the length that has worked best for you. */
+/** Starting a focus round on a task first asks how long (Pomodoro, longer, or your own). */
 export function useStartFocus() {
-  const { tasks, lists, focusSessions } = useData()
-  return (task: Task) => {
-    const { minutes } = suggestFocusMinutes(focusSessions, tasks, task.listId, lists)
-    void startFocus(task.id, minutes)
-  }
+  return (task: Task) => openFocusStart(task.id)
 }

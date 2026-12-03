@@ -16,8 +16,7 @@ import { useOpenTask } from '../hooks/useOpenTask'
 import { useRanking } from '../hooks/useRanking'
 import { formatMinutes, fromISODate, toISODate } from '../lib/dates'
 import { openDialog } from '../lib/dialogs'
-import { suggestFocusMinutes } from '../lib/focusLength'
-import { startFocus } from '../lib/focusTimer'
+import { openFocusStart } from '../lib/focusStart'
 import { greetingFor } from '../lib/greeting'
 import { snoozeCard, usePrefs } from '../lib/prefs'
 import { explain } from '../lib/priority'
@@ -214,7 +213,7 @@ function AnimatedGreeting({ text }: { text: string }) {
 
 /** Side column: the best task to do now (and why), an energy check-in, and the Inbox. */
 function TodayAside() {
-  const { tasks, focusSessions, lists } = useData()
+  const { tasks } = useData()
   const today = useToday()
   const [prefs] = usePrefs()
   const { openTask } = useOpenTask()
@@ -260,10 +259,7 @@ function TodayAside() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => {
-                const { minutes } = suggestFocusMinutes(focusSessions, tasks, top.task.listId, lists)
-                void startFocus(top.task.id, minutes)
-              }}
+              onClick={() => openFocusStart(top.task.id)}
               className="flex items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-medium text-accent-text"
             >
               <Timer className="size-4" />

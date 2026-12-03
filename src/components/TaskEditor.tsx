@@ -27,8 +27,6 @@ import { useOpenTask } from '../hooks/useOpenTask'
 import { PRIORITY_STYLES, colorHex } from '../lib/colors'
 import { addToCalendar } from '../lib/calendar'
 import { addDays, formatMinutes, fromISODate, toISODate } from '../lib/dates'
-import { suggestFocusMinutes } from '../lib/focusLength'
-import { startFocus } from '../lib/focusTimer'
 import { completeWithUndo, deleteWithUndo } from '../lib/taskActions'
 import { useToday } from '../lib/useToday'
 import { suggestEffort } from '../lib/energy'
@@ -36,6 +34,7 @@ import { explain } from '../lib/priority'
 import { breakdownReason } from '../lib/templates'
 import { useRanking } from '../hooks/useRanking'
 import { PlanBackwards } from './PlanBackwards'
+import { openFocusStart } from '../lib/focusStart'
 import { BreakDown } from './BreakDown'
 import { Checkbox } from './Checkbox'
 import { Sheet } from './Sheet'
@@ -71,7 +70,7 @@ function EditorBody({
   onClose: () => void
   startInBreakdown: boolean
 }) {
-  const { tasks, lists, sections, focusSessions, postponeCounts } = useData()
+  const { tasks, lists, sections, postponeCounts } = useData()
   const listSections = sections.filter((sec) => sec.listId === task.listId)
   const [breakingDown, setBreakingDown] = useState(startInBreakdown && !task.parentId)
   const today = useToday()
@@ -166,9 +165,8 @@ function EditorBody({
           <button
             type="button"
             onClick={() => {
-              const { minutes } = suggestFocusMinutes(focusSessions, tasks, task.listId, lists)
               onClose()
-              void startFocus(task.id, minutes)
+              openFocusStart(task.id)
             }}
             className="mt-0.5 flex shrink-0 items-center gap-1.5 rounded-xl bg-accent-soft px-3 py-1.5 text-sm font-medium text-accent hover:brightness-95"
           >
