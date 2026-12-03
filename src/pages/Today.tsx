@@ -16,7 +16,7 @@ import { useOpenTask } from '../hooks/useOpenTask'
 import { useRanking } from '../hooks/useRanking'
 import { formatMinutes, fromISODate, toISODate } from '../lib/dates'
 import { openDialog } from '../lib/dialogs'
-import { openFocusStart } from '../lib/focusStart'
+import { useStartFocus } from '../hooks/useStartFocus'
 import { greetingFor } from '../lib/greeting'
 import { snoozeCard, usePrefs } from '../lib/prefs'
 import { explain } from '../lib/priority'
@@ -159,7 +159,7 @@ export function Today() {
             </button>
           }
         >
-          <SortableTaskList tasks={overdue} onMove={(id, to) => void move(overdue, id, to)} />
+          <SortableTaskList tasks={overdue} hideFocus onMove={(id, to) => void move(overdue, id, to)} />
         </Section>
       )}
 
@@ -168,7 +168,7 @@ export function Today() {
           title={`${dueToday.length} ${dueToday.length === 1 ? 'thing' : 'things'} today`}
           action={minutes > 0 && <span className="text-xs font-normal text-muted">≈ {formatMinutes(minutes)}</span>}
         >
-          <SortableTaskList tasks={dueToday} hideDate onMove={(id, to) => void move(dueToday, id, to)} />
+          <SortableTaskList tasks={dueToday} hideDate hideFocus onMove={(id, to) => void move(dueToday, id, to)} />
         </Section>
       )}
 
@@ -214,6 +214,7 @@ function AnimatedGreeting({ text }: { text: string }) {
 /** Side column: the best task to do now (and why), an energy check-in, and the Inbox. */
 function TodayAside() {
   const { tasks } = useData()
+  const focusOn = useStartFocus()
   const today = useToday()
   const [prefs] = usePrefs()
   const { openTask } = useOpenTask()
@@ -259,7 +260,7 @@ function TodayAside() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => openFocusStart(top.task.id)}
+              onClick={() => focusOn(top.task.id)}
               className="flex items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-medium text-accent-text"
             >
               <Timer className="size-4" />

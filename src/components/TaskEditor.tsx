@@ -34,7 +34,7 @@ import { explain } from '../lib/priority'
 import { breakdownReason } from '../lib/templates'
 import { useRanking } from '../hooks/useRanking'
 import { PlanBackwards } from './PlanBackwards'
-import { openFocusStart } from '../lib/focusStart'
+import { useStartFocus } from '../hooks/useStartFocus'
 import { BreakDown } from './BreakDown'
 import { Checkbox } from './Checkbox'
 import { Sheet } from './Sheet'
@@ -71,6 +71,7 @@ function EditorBody({
   startInBreakdown: boolean
 }) {
   const { tasks, lists, sections, postponeCounts } = useData()
+  const focusOn = useStartFocus()
   const listSections = sections.filter((sec) => sec.listId === task.listId)
   const [breakingDown, setBreakingDown] = useState(startInBreakdown && !task.parentId)
   const today = useToday()
@@ -165,8 +166,7 @@ function EditorBody({
           <button
             type="button"
             onClick={() => {
-              onClose()
-              openFocusStart(task.id)
+              focusOn(task.id)
             }}
             className="mt-0.5 flex shrink-0 items-center gap-1.5 rounded-xl bg-accent-soft px-3 py-1.5 text-sm font-medium text-accent hover:brightness-95"
           >

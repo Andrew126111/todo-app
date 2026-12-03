@@ -1,7 +1,10 @@
-import type { Task } from '../db/types'
-import { openFocusStart } from '../lib/focusStart'
+import { useNavigate } from 'react-router'
 
-/** Starting a focus round on a task first asks how long (Pomodoro, longer, or your own). */
+/**
+ * Focusing on a task opens the Focus page with that task already picked,
+ * so you choose how long (Pomodoro, longer, or your own) before anything starts.
+ */
 export function useStartFocus() {
-  return (task: Task) => openFocusStart(task.id)
+  const navigate = useNavigate()
+  return (taskId: string) => navigate(`/focus?for=${encodeURIComponent(taskId)}`)
 }

@@ -20,12 +20,15 @@ export interface TaskItemOptions {
   hideList?: boolean
   /** Hide the date (e.g. on Today, where every task is today). */
   hideDate?: boolean
+  /** Hide the Focus button (Today uses its Up next card for that). */
+  hideFocus?: boolean
 }
 
 export function TaskItem({
   task,
   hideList,
   hideDate,
+  hideFocus,
   handle,
   className,
   style,
@@ -213,11 +216,11 @@ export function TaskItem({
             </div>
           )}
         </button>
-        {!checked && (
+        {!checked && !hideFocus && (
           <button
             type="button"
             onClick={() => {
-              if (!swipe.justSwiped.current) focusOn(task)
+              if (!swipe.justSwiped.current) focusOn(task.id)
             }}
             aria-label={`Focus on "${task.title}"`}
             title="Focus on this"

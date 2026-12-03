@@ -12,7 +12,6 @@ import { useToday } from '../lib/useToday'
 import { DailyLoop } from './DailyLoop'
 import { ErrorBoundary } from './ErrorBoundary'
 import { FocusOverlay } from './FocusOverlay'
-import { FocusStart } from './FocusStart'
 import { type NavItem, dockLeft, dockRight, isActive, railNav, settingsNav, accountNav } from './nav'
 import { PipArt } from './PipArt'
 import { Capture } from './QuickAdd'
@@ -48,7 +47,6 @@ export function Layout() {
       <Capture />
       <DailyLoop />
       <FocusOverlay />
-      <FocusStart />
       <Toaster />
       <Tour />
     </DataProvider>

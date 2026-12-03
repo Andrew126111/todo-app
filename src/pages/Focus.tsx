@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { Check, CircleSlash, Play, Search, Timer } from 'lucide-react'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { EmptyState } from '../components/EmptyState'
 import { Page } from '../components/Page'
@@ -13,15 +13,20 @@ import { setFocusExpanded, startFocus, useFocus } from '../lib/focusTimer'
 import { rankTasks } from '../lib/priority'
 import { useToday } from '../lib/useToday'
 
-const LENGTHS = [15, 25, 45, 60, 90]
+const LENGTHS = [15, 25, 45, 50, 60, 90]
+/** The classic Pomodoro length. */
+const POMODORO = 25
 const MIN_LENGTH = 1
 const MAX_LENGTH = 240
 
 export function Focus() {
   const focus = useFocus()
+  const [params] = useSearchParams()
+  const forTask = params.get('for')
   return (
     <Page title="Focus" subtitle="One task, one timer.">
-      {focus ? <InProgress /> : <Picker />}
+      {/* A new ?for= (from a task's Focus button) starts the picker fresh with that task. */}
+      {focus ? <InProgress /> : <Picker key={forTask ?? ''} />}
       <History />
     </Page>
   )
@@ -56,6 +61,11 @@ function Picker() {
   const today = useToday()
   const [params] = useSearchParams()
   const [taskId, setTaskId] = useState<string | null>(() => params.get('for'))
+  const lengthRef = useRef<HTMLHeadingElement>(null)
+  // Coming from a task's Focus button: the task is picked, so go straight to choosing how long.
+  useEffect(() => {
+    if (params.get('for')) lengthRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [params])
   const [query, setQuery] = useState('')
   const [minutes, setMinutes] = useState<number | null>(null)
   /** Typing your own length: the field's text, or null when a preset is picked. */
@@ -135,7 +145,9 @@ function Picker() {
       </ul>
       {query && candidates.length === 0 && <p className="mt-2 px-1 text-sm text-muted">No open tasks match.</p>}
 
-      <h2 className="mt-7 mb-2.5 px-1 text-sm font-semibold">How long?</h2>
+      <h2 ref={lengthRef} className="mt-7 mb-2.5 scroll-mt-24 px-1 text-sm font-semibold">
+        How long?
+      </h2>
       <div role="radiogroup" aria-label="Session length" className="flex flex-wrap gap-2">
         {lengths.map((m) => (
           <button
@@ -155,9 +167,9 @@ function Picker() {
             )}
           >
             {m} min
-            {m === suggestion.minutes && (
-              <span className="absolute -top-2 -right-1 rounded-full bg-surface px-1.5 text-[10px] font-medium text-accent shadow-sm ring-1 ring-line">
-                Suggested
+            {(m === suggestion.minutes || m === POMODORO) && (
+              <span className="absolute -top-2 -right-1 rounded-full bg-surface px-1.5 text-[10px] font-medium whitespace-nowrap text-accent shadow-sm ring-1 ring-line">
+                {m === POMODORO ? (m === suggestion.minutes ? 'Pomodoro · suggested' : 'Pomodoro') : 'Suggested'}
               </span>
             )}
           </button>
