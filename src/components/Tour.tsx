@@ -8,7 +8,6 @@ import {
   Lightbulb,
   MousePointerClick,
   PenLine,
-  Search,
   Sun,
   Timer,
   TrendingUp,
@@ -88,13 +87,6 @@ const STEPS: Step[] = [
     icon: <Timer className="size-5" />,
     title: 'Focus, then rest',
     body: 'Press Start for a 25 minute Pomodoro. Picking a task is optional. Breaks come between rounds, and a longer one every 4.',
-  },
-  {
-    route: '/search',
-    target: 'search',
-    icon: <Search className="size-5" />,
-    title: 'Find anything',
-    body: 'Search tasks, notes, #tags and lists. On a computer, press / from any page.',
   },
   {
     route: '/insights',

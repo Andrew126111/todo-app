@@ -52,8 +52,6 @@ export interface Prefs {
   snoozed: Record<string, string>
   /** Upcoming as the week ahead, or a whole month. */
   upcomingView: 'week' | 'month'
-  /** How the All tasks page groups things. */
-  allGroup: 'date' | 'list'
   /** Pip, the little bird on each page. */
   pip: boolean
   /** The look of the text (see index.css). */
@@ -100,7 +98,6 @@ const DEFAULTS: Prefs = {
   largeText: false,
   font: 'soft',
   pip: true,
-  allGroup: 'date',
   upcomingView: 'week',
 }
 

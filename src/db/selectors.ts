@@ -1,5 +1,5 @@
 import { fromISODate, toISODate } from '../lib/dates'
-import type { List, Section, Task } from './types'
+import type { Task } from './types'
 
 /**
  * Pure functions that pick which tasks each view shows.
@@ -177,59 +177,4 @@ export function searchTasks(
         ? (b.completedAt ?? '').localeCompare(a.completedAt ?? '')
         : compareDate(a, b)),
   )
-}
-
-export interface TaskGroup {
-  key: string
-  label: string
-  /** e.g. the list a section belongs to, shown smaller before the label. */
-  parent?: string
-  tasks: Task[]
-}
-
-/** Every open task, grouped by when it's due: overdue, today, tomorrow, this week, later, no date. */
-export function allByDate(tasks: Task[], today: string): TaskGroup[] {
-  const active = tasks.filter((t) => visible(t) && topLevel(t) && open(t))
-  const day = (n: number) => {
-    const d = fromISODate(today)
-    d.setDate(d.getDate() + n)
-    return toISODate(d)
-  }
-  const tomorrow = day(1)
-  const weekEnd = day(7)
-  const buckets: [string, string, (t: Task) => boolean][] = [
-    ['overdue', 'Overdue', (t) => !!t.dueDate && t.dueDate < today],
-    ['today', 'Today', (t) => t.dueDate === today],
-    ['tomorrow', 'Tomorrow', (t) => t.dueDate === tomorrow],
-    ['week', 'Next 7 days', (t) => !!t.dueDate && t.dueDate > tomorrow && t.dueDate <= weekEnd],
-    ['later', 'Later', (t) => !!t.dueDate && t.dueDate > weekEnd],
-    ['none', 'No date', (t) => !t.dueDate],
-  ]
-  return buckets
-    .map(([key, label, test]) => ({ key, label, tasks: sortByDateThenPriority(active.filter(test)) }))
-    .filter((g) => g.tasks.length > 0)
-}
-
-/** Every open task, grouped by list and section (in your order), with Inbox last. */
-export function allByList(tasks: Task[], lists: List[], sections: Section[]): TaskGroup[] {
-  const active = tasks.filter((t) => visible(t) && topLevel(t) && open(t))
-  const listIds = new Set(lists.map((l) => l.id))
-  const groups: TaskGroup[] = []
-  for (const list of lists) {
-    const inList = active.filter((t) => t.listId === list.id)
-    const listSections = sections.filter((sec) => sec.listId === list.id)
-    const sectionIds = new Set(listSections.map((sec) => sec.id))
-    const loose = inList.filter((t) => !t.sectionId || !sectionIds.has(t.sectionId))
-    if (loose.length) groups.push({ key: list.id, label: list.name, tasks: sortByDateThenPriority(loose) })
-    for (const sec of listSections) {
-      const inSection = inList.filter((t) => t.sectionId === sec.id)
-      if (inSection.length) {
-        groups.push({ key: sec.id, label: sec.name, parent: list.name, tasks: sortByDateThenPriority(inSection) })
-      }
-    }
-  }
-  // No list, or a list that was deleted.
-  const inbox = active.filter((t) => !t.listId || !listIds.has(t.listId))
-  if (inbox.length) groups.push({ key: 'inbox', label: 'Inbox', tasks: sortByDateThenPriority(inbox) })
-  return groups
 }
