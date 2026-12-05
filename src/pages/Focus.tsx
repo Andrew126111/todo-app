@@ -7,7 +7,7 @@ import { Page } from '../components/Page'
 import { todayTasks } from '../db/selectors'
 import type { Task } from '../db/types'
 import { useData } from '../hooks/DataContext'
-import { addDays, formatMinutes, fromISODate, toISODate } from '../lib/dates'
+import { addDays, formatDueDate, formatMinutes, fromISODate, toISODate } from '../lib/dates'
 import { suggestFocusMinutes } from '../lib/focusLength'
 import { setFocusExpanded, startFocus, useFocus } from '../lib/focusTimer'
 import { rankTasks } from '../lib/priority'
@@ -75,21 +75,27 @@ function Picker() {
   const { overdue, today: dueToday } = todayTasks(tasks, today)
   const ranked = rankTasks([...overdue, ...dueToday], { tasks, today, postponeCounts }).map((r) => r.task)
   const weekAhead = toISODate(addDays(fromISODate(today), 7))
-  // Without a search: today's tasks first, then what's coming up, then tasks with no date.
+  // Every open task, grouped: today first, then the next 7 days, later, and no date.
+  // Long groups show their first few, with a button for the rest.
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (q) return [{ label: '', tasks: open.filter((t) => t.title.toLowerCase().includes(q)).slice(0, 8) }]
-    const coming = open
-      .filter((t) => t.dueDate && t.dueDate > today && t.dueDate <= weekAhead)
-      .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!) || a.order - b.order)
+    if (q) return [{ label: '', tasks: open.filter((t) => t.title.toLowerCase().includes(q)) }]
+    const byDate = (a: Task, b: Task) => a.dueDate!.localeCompare(b.dueDate!) || a.order - b.order
+    const coming = open.filter((t) => t.dueDate && t.dueDate > today && t.dueDate <= weekAhead).sort(byDate)
+    const later = open.filter((t) => t.dueDate && t.dueDate > weekAhead).sort(byDate)
     const noDate = open.filter((t) => !t.dueDate).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     return [
-      { label: 'Today', tasks: ranked.slice(0, 5) },
-      { label: 'Coming up', tasks: coming.slice(0, 4) },
-      { label: 'No date', tasks: noDate.slice(0, 4) },
+      { label: 'Today', tasks: ranked },
+      { label: 'Next 7 days', tasks: coming },
+      { label: 'Later', tasks: later },
+      { label: 'No date', tasks: noDate },
     ].filter((g) => g.tasks.length > 0)
   }, [query, open, ranked, today, weekAhead])
-  const candidates = groups.flatMap((g) => g.tasks)
+  const SHOWN = 5
+  const shownOf = (g: { label: string; tasks: Task[] }) =>
+    !g.label || expanded.has(g.label) ? g.tasks : g.tasks.slice(0, SHOWN)
+  const candidates = groups.flatMap(shownOf)
 
   const selected = taskId ? tasks.find((t) => t.id === taskId) : undefined
   const suggestion = suggestFocusMinutes(focusSessions, tasks, selected?.listId ?? null, lists)
@@ -122,9 +128,27 @@ function Picker() {
                 {group.label}
               </li>
             )}
-            {group.tasks.map((t) => (
+            {shownOf(group).map((t) => (
               <TaskChoice key={t.id} task={t} active={t.id === taskId} onSelect={() => setTaskId(t.id)} />
             ))}
+            {group.label && group.tasks.length > SHOWN && (
+              <li role="presentation">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpanded((prev) => {
+                      const next = new Set(prev)
+                      if (next.has(group.label)) next.delete(group.label)
+                      else next.add(group.label)
+                      return next
+                    })
+                  }
+                  className="px-1 py-1 text-xs font-medium text-accent hover:underline"
+                >
+                  {expanded.has(group.label) ? 'Show fewer' : `Show ${group.tasks.length - SHOWN} more`}
+                </button>
+              </li>
+            )}
           </Fragment>
         ))}
         <li>
@@ -229,6 +253,7 @@ function Picker() {
 
 function TaskChoice({ task, active, onSelect }: { task: Task; active: boolean; onSelect: () => void }) {
   const { listsById } = useData()
+  const today = useToday()
   const list = task.listId ? listsById.get(task.listId) : undefined
   return (
     <li>
@@ -251,6 +276,11 @@ function TaskChoice({ task, active, onSelect }: { task: Task; active: boolean; o
           {active && <Check className="size-2.5 text-accent-text" strokeWidth={4} />}
         </span>
         <span className="min-w-0 flex-1 truncate">{task.title}</span>
+        {task.dueDate && task.dueDate !== today && (
+          <span className={clsx('shrink-0 text-xs', task.dueDate < today ? 'text-red-500' : 'text-muted')}>
+            {formatDueDate(task.dueDate, today)}
+          </span>
+        )}
         {task.estimateMinutes && <span className="shrink-0 text-xs text-muted">~{formatMinutes(task.estimateMinutes)}</span>}
         {list && <span className="hidden shrink-0 text-xs text-muted sm:inline">{list.name}</span>}
       </button>
