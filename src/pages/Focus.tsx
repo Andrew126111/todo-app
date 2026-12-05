@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { EmptyState } from '../components/EmptyState'
 import { Page } from '../components/Page'
+import { FocusTaskPicker } from '../components/FocusTaskPicker'
 import { PipArt } from '../components/PipArt'
-import { todayTasks } from '../db/selectors'
-import type { Task } from '../db/types'
 import { useData } from '../hooks/DataContext'
-import { addDays, formatDueDate, formatMinutes, fromISODate, toISODate } from '../lib/dates'
+import { addDays, formatMinutes, fromISODate, toISODate } from '../lib/dates'
 import { suggestFocusMinutes } from '../lib/focusLength'
 import {
   breakRemainingMs,
@@ -26,7 +25,6 @@ import {
   useFocus,
 } from '../lib/focusTimer'
 import { usePrefs } from '../lib/prefs'
-import { rankTasks } from '../lib/priority'
 import { completeWithUndo } from '../lib/taskActions'
 import { clock, useTicker } from '../lib/timerClock'
 import { useToday } from '../lib/useToday'
@@ -239,7 +237,7 @@ function FocusTimer() {
             </div>
           )
         ) : (
-          <TaskPicker value={picked} onChange={setPicked} />
+          <FocusTaskPicker value={picked} onChange={setPicked} />
         )}
       </div>
 
@@ -364,50 +362,6 @@ function MinutesInput({ label, value, onChange }: { label: string; value: number
       />
       <span className="text-muted">min</span>
     </label>
-  )
-}
-
-/** "What are you working on?": every open task, grouped by when it's due. Optional. */
-function TaskPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
-  const { tasks, postponeCounts } = useData()
-  const today = useToday()
-  const open = tasks.filter((t) => t.status === 'open' && !t.deletedAt && !t.parentId)
-  const { overdue, today: dueToday } = todayTasks(tasks, today)
-  const ranked = rankTasks([...overdue, ...dueToday], { tasks, today, postponeCounts }).map((r) => r.task)
-  const weekAhead = toISODate(addDays(fromISODate(today), 7))
-  const byDate = (a: Task, b: Task) => a.dueDate!.localeCompare(b.dueDate!) || a.order - b.order
-  const groups: [string, Task[]][] = [
-    ['Today', ranked],
-    ['Next 7 days', open.filter((t) => t.dueDate && t.dueDate > today && t.dueDate <= weekAhead).sort(byDate)],
-    ['Later', open.filter((t) => t.dueDate && t.dueDate > weekAhead).sort(byDate)],
-    ['No date', open.filter((t) => !t.dueDate)],
-  ]
-  const label = (t: Task) =>
-    `${t.title}${t.dueDate && t.dueDate !== today ? ` · ${formatDueDate(t.dueDate, today)}` : ''}${t.estimateMinutes ? ` · ~${formatMinutes(t.estimateMinutes)}` : ''}`
-
-  return (
-    <select
-      value={value ?? ''}
-      onChange={(e) => onChange(e.target.value || null)}
-      aria-label="What are you working on? (optional)"
-      className={clsx(
-        'w-full rounded-xl bg-sunken px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-accent/40',
-        !value && 'text-muted',
-      )}
-    >
-      <option value="">What are you working on? (optional)</option>
-      {groups
-        .filter(([, list]) => list.length > 0)
-        .map(([group, list]) => (
-          <optgroup key={group} label={group}>
-            {list.map((t) => (
-              <option key={t.id} value={t.id}>
-                {label(t)}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-    </select>
   )
 }
 
