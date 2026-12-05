@@ -5,7 +5,7 @@ import { Page } from '../components/Page'
 import { Link } from 'react-router'
 import { saveName, useSyncStatus } from '../sync/sync'
 import { deleteAll, exportAll } from '../lib/data'
-import { type PeakTime, usePrefs } from '../lib/prefs'
+import { type FontStyle, type PeakTime, usePrefs } from '../lib/prefs'
 import { showToast } from '../lib/toast'
 import { startTour } from '../lib/tour'
 import { type ThemePreference, useTheme } from '../lib/theme'
@@ -15,6 +15,13 @@ const themeOptions: { value: ThemePreference; label: string; icon: typeof Sun; h
   { value: 'system', label: 'System', icon: Monitor, hint: 'Dark when your device is dark' },
   { value: 'light', label: 'Light', icon: Sun, hint: 'Day colors, never dark' },
   { value: 'dark', label: 'Dark', icon: Moon, hint: 'The night look, all the time' },
+]
+
+const fontOptions: { value: FontStyle; label: string; display: string; weight: number; body: string }[] = [
+  { value: 'soft', label: 'Soft', display: "'Fraunces Variable', serif", weight: 340, body: "'Plus Jakarta Sans Variable', sans-serif" },
+  { value: 'modern', label: 'Modern', display: "'Bricolage Grotesque Variable', sans-serif", weight: 500, body: "'Plus Jakarta Sans Variable', sans-serif" },
+  { value: 'rounded', label: 'Rounded', display: "'Nunito Variable', sans-serif", weight: 700, body: "'Nunito Variable', sans-serif" },
+  { value: 'classic', label: 'Classic', display: "'Instrument Serif', serif", weight: 400, body: 'system-ui, sans-serif' },
 ]
 
 export function Settings() {
@@ -75,6 +82,29 @@ export function Settings() {
         <p className="mt-2 px-1 text-xs text-muted">
           {themeOptions.find((o) => o.value === preference)?.hint}
         </p>
+        <p className="mt-5 mb-2 px-1 text-sm font-medium">Font</p>
+        <div role="radiogroup" aria-label="Font" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {fontOptions.map(({ value, label, display, weight, body }) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={prefs.font === value}
+              onClick={() => setPrefs({ font: value })}
+              className={clsx(
+                'flex flex-col items-start rounded-xl border px-3.5 py-3 text-left',
+                prefs.font === value ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-faint',
+              )}
+            >
+              <span className="text-2xl leading-tight" style={{ fontFamily: display, fontWeight: weight }}>
+                Doable
+              </span>
+              <span className="mt-0.5 text-xs text-muted" style={{ fontFamily: body }}>
+                {label}
+              </span>
+            </button>
+          ))}
+        </div>
         <div className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
           <Toggle
             label="Larger text"

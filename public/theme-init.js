@@ -11,6 +11,9 @@
       : (pref === 'light' || pref === 'system') && real === 'night' ? 'evening'
       : real
     document.documentElement.dataset.phase = phase
+    // The chosen font style, so the first paint already uses it.
+    var font = JSON.parse(localStorage.getItem('prefs') || '{}').font
+    if (font) document.documentElement.dataset.font = font
     if (phase === 'night') document.documentElement.classList.add('dark')
   } catch {}
 })()

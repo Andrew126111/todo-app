@@ -99,9 +99,45 @@
   --color-accent-soft: var(--app-accent-soft);
   --color-accent-text: var(--app-accent-text);
   --color-sky-ink: var(--sky-ink);
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-  --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-sans: var(--app-font-sans);
+  --font-display: var(--app-font-display);
+}
+
+/* Font styles (Settings → Appearance → Font). The heading font is used for titles, the clock and the greeting. */
+:root,
+:root[data-font='soft'] {
+  --app-font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --app-font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+}
+:root[data-font='modern'] {
+  --app-font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --app-font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-font='rounded'] {
+  --app-font-sans: 'Nunito Variable', ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --app-font-display: 'Nunito Variable', ui-rounded, ui-sans-serif, system-ui, sans-serif;
+}
+/* Each heading font at the weight it looks best. */
+:root .font-display,
+:root[data-font='soft'] .font-display {
+  font-weight: 340;
+  letter-spacing: -0.015em;
+}
+:root[data-font='modern'] .font-display {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+:root[data-font='rounded'] .font-display {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+:root[data-font='classic'] .font-display {
+  font-weight: 400;
+  letter-spacing: normal;
+}
+:root[data-font='classic'] {
+  --app-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --app-font-display: 'Instrument Serif', ui-serif, Georgia, serif;
 }
 
 html,
@@ -160,6 +196,82 @@ body {
   from {
     transform: translateY(24px);
     opacity: 0;
+  }
+}
+
+/* Focus timer scenes (FocusScene.tsx). */
+.scene-blob {
+  animation: scene-drift 18s ease-in-out infinite alternate;
+}
+@keyframes scene-drift {
+  33% {
+    transform: translate(60px, 40px) scale(1.15);
+  }
+  66% {
+    transform: translate(-40px, 70px) scale(0.9);
+  }
+  to {
+    transform: translate(30px, -30px) scale(1.05);
+  }
+}
+.scene-rain {
+  background-image: repeating-linear-gradient(
+    100deg,
+    transparent 0 46px,
+    rgb(200 220 255 / 0.55) 46px 47px,
+    transparent 47px 90px
+  );
+  background-size: 120px 200px;
+  animation: scene-rain 0.6s linear infinite;
+  mask-image: linear-gradient(transparent, black 20%, black 80%, transparent);
+}
+@keyframes scene-rain {
+  to {
+    background-position: -36px 200px;
+  }
+}
+.scene-bob {
+  animation: scene-bob 8s ease-in-out infinite alternate;
+}
+@keyframes scene-bob {
+  to {
+    transform: translateY(14px);
+  }
+}
+.scene-shimmer {
+  animation: scene-shimmer 3s ease-in-out infinite;
+}
+@keyframes scene-shimmer {
+  50% {
+    opacity: 0.25;
+    transform: scaleX(0.85);
+  }
+}
+.scene-wave {
+  animation: scene-wave 12s linear infinite;
+}
+@keyframes scene-wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.scene-shooting {
+  opacity: 0;
+  transform: rotate(20deg);
+  animation: scene-shooting 9s ease-in 3s infinite;
+}
+@keyframes scene-shooting {
+  0% {
+    opacity: 0;
+    transform: rotate(20deg) translateX(0);
+  }
+  3% {
+    opacity: 1;
+  }
+  8%,
+  100% {
+    opacity: 0;
+    transform: rotate(20deg) translateX(320px);
   }
 }
 

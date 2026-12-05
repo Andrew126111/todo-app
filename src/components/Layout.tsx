@@ -21,7 +21,10 @@ import { Toaster } from './Toaster'
 import { Tour } from './Tour'
 
 export function Layout() {
-  const [{ largeText }] = usePrefs()
+  const [{ largeText, font }] = usePrefs()
+  useEffect(() => {
+    document.documentElement.dataset.font = font
+  }, [font])
   // Everything is sized in rem, so a bigger root size scales text, buttons and spacing together.
   useEffect(() => {
     document.documentElement.style.fontSize = largeText ? '112.5%' : ''

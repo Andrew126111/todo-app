@@ -22,6 +22,8 @@ export interface Prefs {
   focusFeedback: boolean
   /** Play a soft chime when a focus session's time is up. */
   focusSound: boolean
+  /** The moving scene behind the Focus timer. */
+  focusBg: FocusBackground
   /** Focus length in minutes, set by the presets on the Focus page. */
   focusMinutes: number
   /** Pomodoro-style breaks after each finished focus session. */
@@ -54,11 +56,17 @@ export interface Prefs {
   allGroup: 'date' | 'list'
   /** Pip, the little bird on each page. */
   pip: boolean
+  /** The look of the text (see index.css). */
+  font: FontStyle
   /** Bigger text and buttons everywhere. */
   largeText: boolean
   /** Sections folded shut on this device (section id → true). */
   foldedSections: Record<string, boolean>
 }
+
+export type FocusBackground = 'aurora' | 'rain' | 'sunset' | 'ocean' | 'stars' | 'none'
+
+export type FontStyle = 'soft' | 'modern' | 'rounded' | 'classic'
 
 export type PeakTime = 'morning' | 'afternoon' | 'evening' | 'night'
 
@@ -75,6 +83,7 @@ const DEFAULTS: Prefs = {
   focusSound: true,
   breaks: true,
   focusMinutes: 25,
+  focusBg: 'aurora',
   breakMinutes: 5,
   longBreakMinutes: 15,
   longBreakEvery: 4,
@@ -89,6 +98,7 @@ const DEFAULTS: Prefs = {
   snoozed: {},
   foldedSections: {},
   largeText: false,
+  font: 'soft',
   pip: true,
   allGroup: 'date',
   upcomingView: 'week',

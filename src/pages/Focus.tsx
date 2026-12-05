@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { EmptyState } from '../components/EmptyState'
 import { Page } from '../components/Page'
+import { FocusScene } from '../components/FocusScene'
 import { FocusTaskPicker } from '../components/FocusTaskPicker'
+import { FOCUS_BACKGROUNDS } from '../lib/focusScenes'
 import { PipArt } from '../components/PipArt'
 import { useData } from '../hooks/DataContext'
 import { addDays, formatMinutes, fromISODate, toISODate } from '../lib/dates'
@@ -24,7 +26,7 @@ import {
   startNextRound,
   useFocus,
 } from '../lib/focusTimer'
-import { usePrefs } from '../lib/prefs'
+import { type FocusBackground, usePrefs } from '../lib/prefs'
 import { completeWithUndo } from '../lib/taskActions'
 import { clock, useTicker } from '../lib/timerClock'
 import { useToday } from '../lib/useToday'
@@ -161,10 +163,23 @@ function FocusTimer() {
   const suggestion = suggestFocusMinutes(focusSessions, tasks, task?.listId ?? null, lists)
   const presetActive = (f: number, b: number) => prefs.focusMinutes === f && prefs.breakMinutes === b
   const usingPreset = PRESETS.some(([f, b]) => presetActive(f, b))
+  const onScene = prefs.focusBg !== 'none'
 
   return (
     <section aria-label="Timer" className="mb-12 flex flex-col items-center text-center" data-tour="focus">
-      <div role="radiogroup" aria-label="Timer mode" className="flex gap-0.5 rounded-xl bg-sunken p-0.5">
+      <div
+        className={clsx(
+          'relative isolate w-full overflow-hidden rounded-[28px] px-5 pt-6 pb-8',
+          onScene && 'min-h-[30rem] text-white shadow-xl sm:pt-8 sm:pb-10',
+        )}
+      >
+      {onScene && <FocusScene scene={prefs.focusBg as Exclude<FocusBackground, 'none'>} />}
+      <div className={clsx('relative flex flex-col items-center', onScene && '[text-shadow:0_1px_10px_rgba(0,0,0,0.3)]')}>
+      <div
+        role="radiogroup"
+        aria-label="Timer mode"
+        className={clsx('flex gap-0.5 rounded-xl p-0.5', onScene ? 'bg-white/10 backdrop-blur-sm' : 'bg-sunken')}
+      >
         {MODES.map(([value, label]) => (
           <button
             key={value}
@@ -175,7 +190,13 @@ function FocusTimer() {
             onClick={() => setIdleMode(value)}
             className={clsx(
               'rounded-lg px-3.5 py-1.5 text-sm disabled:opacity-40',
-              mode === value ? 'bg-surface font-medium shadow-sm' : 'text-muted hover:text-text',
+              mode === value
+                ? onScene
+                  ? 'bg-white font-medium text-[#1b1d33] shadow-sm'
+                  : 'bg-surface font-medium shadow-sm'
+                : onScene
+                  ? 'text-white/75 hover:text-white'
+                  : 'text-muted hover:text-text',
             )}
           >
             {label}
@@ -189,17 +210,21 @@ function FocusTimer() {
         className={clsx(
           'mt-6 font-display leading-none tabular-nums tracking-tight transition-opacity',
           'text-[88px] sm:text-[128px]',
-          over && 'text-accent',
+          over && (onScene ? 'text-[#ffd59a]' : 'text-accent'),
           paused && 'opacity-50',
+          onScene && 'drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]',
         )}
       >
         {over && running ? '+' : ''}
         {clock(ms)}
       </div>
-      <div aria-hidden className="mt-4 h-1.5 w-56 overflow-hidden rounded-full bg-sunken">
-        <div className="h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear" style={{ width: `${progress * 100}%` }} />
+      <div aria-hidden className={clsx('mt-4 h-1.5 w-56 overflow-hidden rounded-full', onScene ? 'bg-white/20' : 'bg-sunken')}>
+        <div
+          className={clsx('h-full rounded-full transition-[width] duration-1000 ease-linear', onScene ? 'bg-white' : 'bg-accent')}
+          style={{ width: `${progress * 100}%` }}
+        />
       </div>
-      <p className="mt-3 text-sm text-muted">
+      <p className={clsx('mt-3 text-sm', onScene ? 'text-white/80' : 'text-muted')}>
         {onBreak
           ? over
             ? 'Break’s over. Ready for the next round?'
@@ -217,9 +242,14 @@ function FocusTimer() {
       <div className="mt-5 w-full max-w-sm">
         {running || onBreak ? (
           task && (
-            <div className="flex items-center gap-2 rounded-xl bg-sunken px-3.5 py-2.5 text-left text-sm">
+            <div
+              className={clsx(
+                'flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm',
+                onScene ? 'bg-white/10 backdrop-blur-sm' : 'bg-sunken',
+              )}
+            >
               <span className="min-w-0 flex-1 truncate">
-                <span className="text-muted">{onBreak ? 'Next up: ' : 'Working on: '}</span>
+                <span className={onScene ? 'text-white/70' : 'text-muted'}>{onBreak ? 'Next up: ' : 'Working on: '}</span>
                 {task.title}
               </span>
               {running && task.status === 'open' && (
@@ -229,7 +259,10 @@ function FocusTimer() {
                     void endFocus({ taskDone: true })
                     void completeWithUndo(task.id)
                   }}
-                  className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+                  className={clsx(
+                    'flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium',
+                    onScene ? 'text-white hover:bg-white/15' : 'text-accent hover:bg-accent-soft',
+                  )}
                 >
                   <Check className="size-3.5" /> Done
                 </button>
@@ -237,7 +270,7 @@ function FocusTimer() {
             </div>
           )
         ) : (
-          <FocusTaskPicker value={picked} onChange={setPicked} />
+          <FocusTaskPicker value={picked} onChange={setPicked} onScene={onScene} />
         )}
       </div>
 
@@ -248,14 +281,20 @@ function FocusTimer() {
           disabled={!running && !onBreak}
           aria-label="Reset timer"
           title="Reset"
-          className="rounded-full p-3 text-muted hover:bg-sunken hover:text-text disabled:opacity-30"
+          className={clsx(
+            'rounded-full p-3 disabled:opacity-30',
+            onScene ? 'text-white/80 hover:bg-white/15 hover:text-white' : 'text-muted hover:bg-sunken hover:text-text',
+          )}
         >
           <RotateCcw className="size-5" />
         </button>
         <button
           type="button"
           onClick={primary}
-          className="flex min-w-36 items-center justify-center gap-2 rounded-full bg-accent px-8 py-3.5 text-lg font-medium text-accent-text shadow-sm transition-transform active:scale-95"
+          className={clsx(
+            'flex min-w-36 items-center justify-center gap-2 rounded-full px-8 py-3.5 text-lg font-medium shadow-sm transition-transform active:scale-95',
+            onScene ? 'bg-white text-[#1b1d33]' : 'bg-accent text-accent-text',
+          )}
         >
           {running && !over && !paused ? <Pause className="size-5" /> : over && running ? <Check className="size-5" /> : <Play className="size-5" />}
           {primaryLabel}
@@ -265,7 +304,10 @@ function FocusTimer() {
           onClick={skip}
           aria-label={running ? 'End this session' : onBreak ? 'Skip break' : mode === 'focus' ? 'Switch to a break' : 'Switch to focus'}
           title={running ? 'End session' : onBreak ? 'Skip break' : 'Next timer'}
-          className="rounded-full p-3 text-muted hover:bg-sunken hover:text-text"
+          className={clsx(
+            'rounded-full p-3',
+            onScene ? 'text-white/80 hover:bg-white/15 hover:text-white' : 'text-muted hover:bg-sunken hover:text-text',
+          )}
         >
           <SkipForward className="size-5" />
         </button>
@@ -274,11 +316,17 @@ function FocusTimer() {
         <button
           type="button"
           onClick={() => extendFocus(5)}
-          className="mt-3 flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-sunken hover:text-text"
+          className={clsx(
+            'mt-3 flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm',
+            onScene ? 'text-white/80 hover:bg-white/15' : 'text-muted hover:bg-sunken hover:text-text',
+          )}
         >
           <Plus className="size-4" /> 5 more minutes
         </button>
       )}
+      {onBreak && <PipArt pose={over ? 'wave' : 'sleep'} size={56} breathe className="mt-6" />}
+      </div>
+      </div>
 
       {!running && !onBreak && (
         <div className="mt-7 flex flex-col items-center gap-2">
@@ -336,7 +384,26 @@ function FocusTimer() {
         </div>
       )}
 
-      {onBreak && <PipArt pose={over ? 'wave' : 'sleep'} size={56} breathe className="mt-6" />}
+      {/* Background behind the timer. */}
+      <div role="radiogroup" aria-label="Timer background" className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm">
+        <span className="mr-1 text-muted">Background:</span>
+        {FOCUS_BACKGROUNDS.map(({ value, label, swatch }) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={prefs.focusBg === value}
+            aria-label={label}
+            title={label}
+            onClick={() => setPrefs({ focusBg: value })}
+            className={clsx(
+              'size-8 rounded-full ring-offset-2 ring-offset-bg transition-transform hover:scale-110',
+              prefs.focusBg === value ? 'ring-2 ring-accent' : 'ring-1 ring-line',
+            )}
+            style={{ background: swatch }}
+          />
+        ))}
+      </div>
     </section>
   )
 }

@@ -14,7 +14,16 @@ import { Sheet } from './Sheet'
  * "What are you working on?" on the Focus page: a card showing the picked task,
  * which opens a searchable list of every open task, grouped by when it's due. Optional.
  */
-export function FocusTaskPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+export function FocusTaskPicker({
+  value,
+  onChange,
+  onScene = false,
+}: {
+  value: string | null
+  onChange: (id: string | null) => void
+  /** Light text and glass, for a dark timer background. */
+  onScene?: boolean
+}) {
   const { tasks } = useData()
   const [open, setOpen] = useState(false)
   const task = value ? tasks.find((t) => t.id === value) : undefined
@@ -28,15 +37,19 @@ export function FocusTaskPicker({ value, onChange }: { value: string | null; onC
           aria-haspopup="dialog"
           className={clsx(
             'flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors',
-            task
-              ? 'border-accent/40 bg-accent-soft'
-              : 'border-dashed border-line bg-surface hover:border-faint dark:bg-surface/70',
+            onScene
+              ? task
+                ? 'border-white/40 bg-white/15 backdrop-blur-sm'
+                : 'border-dashed border-white/35 bg-white/10 backdrop-blur-sm hover:bg-white/15'
+              : task
+                ? 'border-accent/40 bg-accent-soft'
+                : 'border-dashed border-line bg-surface hover:border-faint dark:bg-surface/70',
           )}
         >
           <span
             className={clsx(
               'flex size-9 shrink-0 items-center justify-center rounded-full',
-              task ? 'bg-accent text-accent-text' : 'bg-sunken text-muted',
+              onScene ? 'bg-white/20 text-white' : task ? 'bg-accent text-accent-text' : 'bg-sunken text-muted',
             )}
           >
             <Target className="size-4" />
@@ -44,24 +57,29 @@ export function FocusTaskPicker({ value, onChange }: { value: string | null; onC
           <span className="min-w-0 flex-1">
             {task ? (
               <>
-                <span className="block text-xs text-muted">Working on</span>
+                <span className={clsx('block text-xs', onScene ? 'text-white/70' : 'text-muted')}>Working on</span>
                 <span className="block truncate font-medium">{task.title}</span>
               </>
             ) : (
               <>
                 <span className="block font-medium">Pick a task</span>
-                <span className="block text-xs text-muted">Optional. You can just press Start.</span>
+                <span className={clsx('block text-xs', onScene ? 'text-white/70' : 'text-muted')}>
+                  Optional. You can just press Start.
+                </span>
               </>
             )}
           </span>
-          {!task && <ChevronDown className="size-4 shrink-0 text-muted" />}
+          {!task && <ChevronDown className={clsx('size-4 shrink-0', onScene ? 'text-white/70' : 'text-muted')} />}
         </button>
         {task && (
           <button
             type="button"
             onClick={() => onChange(null)}
             aria-label="Clear the task"
-            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-surface hover:text-text"
+            className={clsx(
+              'absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1.5',
+              onScene ? 'text-white/70 hover:bg-white/20 hover:text-white' : 'text-muted hover:bg-surface hover:text-text',
+            )}
           >
             <X className="size-4" />
           </button>
