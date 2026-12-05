@@ -26,7 +26,7 @@ import {
   startNextRound,
   useFocus,
 } from '../lib/focusTimer'
-import { type FocusBackground, usePrefs } from '../lib/prefs'
+import { usePrefs } from '../lib/prefs'
 import { completeWithUndo } from '../lib/taskActions'
 import { clock, useTicker } from '../lib/timerClock'
 import { useToday } from '../lib/useToday'
@@ -52,11 +52,33 @@ const PRESETS: [number, number][] = [
  * Picking a task is optional. Breaks follow on their own, or start one by hand.
  */
 export function Focus() {
+  const [{ focusBg }] = usePrefs()
+  if (focusBg === 'none') {
+    return (
+      <Page title="Focus" subtitle="One task, one timer.">
+        <FocusTimer />
+        <History />
+      </Page>
+    )
+  }
+  // A scene fills the whole page behind the timer; your history is on a sheet below.
   return (
-    <Page title="Focus" subtitle="One task, one timer.">
-      <FocusTimer />
-      <History />
-    </Page>
+    <div className="relative min-h-full">
+      <div className="fixed inset-0">
+        <FocusScene scene={focusBg} />
+      </div>
+      <h1 className="sr-only">Focus</h1>
+      <div className="relative flex min-h-[100dvh] flex-col justify-center px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-28 md:px-10 md:pb-12">
+        <div className="mx-auto w-full max-w-xl">
+          <FocusTimer />
+        </div>
+      </div>
+      <div className="relative rounded-t-[28px] bg-bg px-5 pt-7 pb-32 md:px-10 md:pb-16">
+        <div className="mx-auto max-w-5xl">
+          <History />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -164,16 +186,22 @@ function FocusTimer() {
   const presetActive = (f: number, b: number) => prefs.focusMinutes === f && prefs.breakMinutes === b
   const usingPreset = PRESETS.some(([f, b]) => presetActive(f, b))
   const onScene = prefs.focusBg !== 'none'
+  const chip = (active: boolean) =>
+    onScene
+      ? active
+        ? 'border-white bg-white font-medium text-[#1b1d33] [text-shadow:none]'
+        : 'border-white/35 bg-white/10 text-white/85 backdrop-blur-sm hover:bg-white/20'
+      : active
+        ? 'border-accent bg-accent-soft font-medium text-accent'
+        : 'border-line text-muted hover:text-text'
 
   return (
-    <section aria-label="Timer" className="mb-12 flex flex-col items-center text-center" data-tour="focus">
-      <div
-        className={clsx(
-          'relative isolate w-full overflow-hidden rounded-[28px] px-5 pt-6 pb-8',
-          onScene && 'min-h-[30rem] text-white shadow-xl sm:pt-8 sm:pb-10',
-        )}
-      >
-      {onScene && <FocusScene scene={prefs.focusBg as Exclude<FocusBackground, 'none'>} />}
+    <section
+      aria-label="Timer"
+      className={clsx('flex flex-col items-center text-center', onScene ? 'text-white' : 'mb-12')}
+      data-tour="focus"
+    >
+      <div className="w-full">
       <div className={clsx('relative flex flex-col items-center', onScene && '[text-shadow:0_1px_10px_rgba(0,0,0,0.3)]')}>
       <div
         role="radiogroup"
@@ -209,7 +237,7 @@ function FocusTimer() {
         aria-label={`${MODES.find(([m]) => m === mode)![1]}, ${clock(ms)} ${over ? 'over' : 'left'}`}
         className={clsx(
           'mt-6 font-display leading-none tabular-nums tracking-tight transition-opacity',
-          'text-[88px] sm:text-[128px]',
+          onScene ? 'text-[96px] sm:text-[150px]' : 'text-[88px] sm:text-[128px]',
           over && (onScene ? 'text-[#ffd59a]' : 'text-accent'),
           paused && 'opacity-50',
           onScene && 'drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]',
@@ -331,7 +359,7 @@ function FocusTimer() {
       {!running && !onBreak && (
         <div className="mt-7 flex flex-col items-center gap-2">
           <div className="flex flex-wrap items-center justify-center gap-1.5 text-sm">
-            <span className="mr-1 text-muted">Presets:</span>
+            <span className={clsx('mr-1', onScene ? 'text-white/75' : 'text-muted')}>Presets:</span>
             {PRESETS.map(([f, b]) => (
               <button
                 key={f}
@@ -344,7 +372,7 @@ function FocusTimer() {
                 }}
                 className={clsx(
                   'rounded-full border px-3 py-1 tabular-nums',
-                  presetActive(f, b) ? 'border-accent bg-accent-soft font-medium text-accent' : 'border-line text-muted hover:text-text',
+                  chip(presetActive(f, b)),
                 )}
               >
                 {f} / {b}
@@ -356,7 +384,7 @@ function FocusTimer() {
               onClick={() => setCustomOpen(!customOpen)}
               className={clsx(
                 'rounded-full border px-3 py-1',
-                customOpen || !usingPreset ? 'border-accent bg-accent-soft font-medium text-accent' : 'border-line text-muted hover:text-text',
+                chip(customOpen || !usingPreset),
               )}
             >
               Custom
@@ -364,9 +392,10 @@ function FocusTimer() {
           </div>
           {(customOpen || !usingPreset) && (
             <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
-              <MinutesInput label="Focus" value={prefs.focusMinutes} onChange={(focusMinutes) => setPrefs({ focusMinutes })} />
-              <MinutesInput label="Break" value={prefs.breakMinutes} onChange={(breakMinutes) => setPrefs({ breakMinutes })} />
+              <MinutesInput onScene={onScene} label="Focus" value={prefs.focusMinutes} onChange={(focusMinutes) => setPrefs({ focusMinutes })} />
+              <MinutesInput onScene={onScene} label="Break" value={prefs.breakMinutes} onChange={(breakMinutes) => setPrefs({ breakMinutes })} />
               <MinutesInput
+                onScene={onScene}
                 label="Long break"
                 value={prefs.longBreakMinutes}
                 onChange={(longBreakMinutes) => setPrefs({ longBreakMinutes })}
@@ -374,9 +403,9 @@ function FocusTimer() {
             </div>
           )}
           {suggestion.basedOn > 0 && suggestion.minutes !== prefs.focusMinutes && (
-            <p className="text-xs text-muted">
+            <p className={clsx('text-xs', onScene ? 'text-white/75' : 'text-muted')}>
               From your sessions, {suggestion.minutes} min tends to work well for you.{' '}
-              <button type="button" onClick={() => setPrefs({ focusMinutes: suggestion.minutes })} className="text-accent hover:underline">
+              <button type="button" onClick={() => setPrefs({ focusMinutes: suggestion.minutes })} className={clsx('hover:underline', onScene ? 'font-medium text-white' : 'text-accent')}>
                 Use {suggestion.minutes} min
               </button>
             </p>
@@ -386,7 +415,7 @@ function FocusTimer() {
 
       {/* Background behind the timer. */}
       <div role="radiogroup" aria-label="Timer background" className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm">
-        <span className="mr-1 text-muted">Background:</span>
+        <span className={clsx('mr-1', onScene ? 'text-white/75' : 'text-muted')}>Background:</span>
         {FOCUS_BACKGROUNDS.map(({ value, label, swatch }) => (
           <button
             key={value}
@@ -397,8 +426,9 @@ function FocusTimer() {
             title={label}
             onClick={() => setPrefs({ focusBg: value })}
             className={clsx(
-              'size-8 rounded-full ring-offset-2 ring-offset-bg transition-transform hover:scale-110',
-              prefs.focusBg === value ? 'ring-2 ring-accent' : 'ring-1 ring-line',
+              'size-8 rounded-full ring-offset-2 transition-transform hover:scale-110',
+              onScene ? 'ring-offset-transparent' : 'ring-offset-bg',
+              prefs.focusBg === value ? (onScene ? 'ring-2 ring-white' : 'ring-2 ring-accent') : onScene ? 'ring-1 ring-white/40' : 'ring-1 ring-line',
             )}
             style={{ background: swatch }}
           />
@@ -408,11 +438,21 @@ function FocusTimer() {
   )
 }
 
-function MinutesInput({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function MinutesInput({
+  label,
+  value,
+  onChange,
+  onScene = false,
+}: {
+  label: string
+  value: number
+  onChange: (v: number) => void
+  onScene?: boolean
+}) {
   const [text, setText] = useState(String(value))
   return (
     <label className="flex items-center gap-1.5">
-      <span className="text-muted">{label}</span>
+      <span className={onScene ? 'text-white/80' : 'text-muted'}>{label}</span>
       <input
         type="number"
         inputMode="numeric"
@@ -425,9 +465,12 @@ function MinutesInput({ label, value, onChange }: { label: string; value: number
           if (n >= 1 && n <= 240) onChange(n)
         }}
         aria-label={`${label} minutes`}
-        className="w-14 rounded-lg bg-sunken px-2 py-1 text-center tabular-nums outline-none focus:ring-2 focus:ring-accent/40"
+        className={clsx(
+          'w-14 rounded-lg px-2 py-1 text-center tabular-nums outline-none focus:ring-2',
+          onScene ? 'bg-white/15 text-white focus:ring-white/50' : 'bg-sunken focus:ring-accent/40',
+        )}
       />
-      <span className="text-muted">min</span>
+      <span className={onScene ? 'text-white/80' : 'text-muted'}>min</span>
     </label>
   )
 }
