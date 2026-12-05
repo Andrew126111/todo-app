@@ -7,7 +7,9 @@ import { Page } from '../components/Page'
 import { FocusScene } from '../components/FocusScene'
 import { FocusTaskPicker } from '../components/FocusTaskPicker'
 import { FOCUS_BACKGROUNDS } from '../lib/focusScenes'
+import { Pip } from '../components/Pip'
 import { PipArt } from '../components/PipArt'
+import { SkyHeader } from '../components/Sky'
 import { useData } from '../hooks/DataContext'
 import { addDays, formatMinutes, fromISODate, toISODate } from '../lib/dates'
 import { suggestFocusMinutes } from '../lib/focusLength'
@@ -52,7 +54,7 @@ const PRESETS: [number, number][] = [
  * Picking a task is optional. Breaks follow on their own, or start one by hand.
  */
 export function Focus() {
-  const [{ focusBg }] = usePrefs()
+  const [{ focusBg, pip }] = usePrefs()
   if (focusBg === 'none') {
     return (
       <Page title="Focus" subtitle="One task, one timer.">
@@ -61,24 +63,28 @@ export function Focus() {
       </Page>
     )
   }
-  // A scene fills the whole page behind the timer; your history is on a sheet below.
+  // The sky banner stays on top; below it the scene fills the page around the timer,
+  // and your history sits on a sheet further down.
   return (
-    <div className="relative min-h-full">
-      <div className="fixed inset-0">
-        <FocusScene scene={focusBg} />
-      </div>
-      <h1 className="sr-only">Focus</h1>
-      <div className="relative flex min-h-[100dvh] flex-col justify-center px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-28 md:px-10 md:pb-12">
-        <div className="mx-auto w-full max-w-xl">
-          <FocusTimer />
+    <>
+      <SkyHeader title="Focus" subtitle="One task, one timer." />
+      <div className="relative -mt-7">
+        {pip && <Pip />}
+        <div className="relative overflow-hidden rounded-t-[28px]">
+          <FocusScene scene={focusBg} />
+          <div className="relative flex min-h-[calc(100dvh-7.5rem)] flex-col justify-center px-5 pt-10 pb-28 md:min-h-[calc(100dvh-8.5rem)] md:px-10 md:pb-16">
+            <div className="mx-auto w-full max-w-xl">
+              <FocusTimer />
+            </div>
+          </div>
         </div>
       </div>
-      <div className="relative rounded-t-[28px] bg-bg px-5 pt-7 pb-32 md:px-10 md:pb-16">
+      <div className="relative -mt-7 rounded-t-[28px] bg-bg px-5 pt-7 pb-32 md:px-10 md:pb-16">
         <div className="mx-auto max-w-5xl">
           <History />
         </div>
       </div>
-    </div>
+    </>
   )
 }
 
