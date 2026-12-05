@@ -22,6 +22,8 @@ export interface Prefs {
   focusFeedback: boolean
   /** Play a soft chime when a focus session's time is up. */
   focusSound: boolean
+  /** Focus length in minutes, set by the presets on the Focus page. */
+  focusMinutes: number
   /** Pomodoro-style breaks after each finished focus session. */
   breaks: boolean
   breakMinutes: number
@@ -72,6 +74,7 @@ const DEFAULTS: Prefs = {
   focusFeedback: true,
   focusSound: true,
   breaks: true,
+  focusMinutes: 25,
   breakMinutes: 5,
   longBreakMinutes: 15,
   longBreakEvery: 4,

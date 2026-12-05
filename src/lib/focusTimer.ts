@@ -84,7 +84,8 @@ export function elapsedMs(focus: ActiveFocus, now = Date.now()): number {
   return focus.elapsedMs + (focus.runningSince ? Math.max(0, now - focus.runningSince) : 0)
 }
 
-function nextRoundNumber(now = Date.now()): number {
+/** The round a session started now would be (it continues the count if the last one ended recently). */
+export function nextRoundNumber(now = Date.now()): number {
   try {
     const last = JSON.parse(localStorage.getItem(ROUND_KEY) ?? 'null') as { round: number; at: number } | null
     return last && now - last.at < ROUND_GAP_MS ? last.round + 1 : 1
@@ -212,6 +213,35 @@ export function startNextRound(taskId: string | null) {
 
 export function dismissFocus() {
   set(null)
+}
+
+/** "Reset": throws away the running session (it isn't recorded) and goes back to ready. */
+export async function cancelFocus() {
+  const current = state
+  if (!current || current.stage !== 'running') return set(null)
+  set(null)
+  await discardSession(current.sessionId)
+}
+
+/** Starts a break by hand (the Short break / Long break buttons), without a focus session before it. */
+export function startBreak(long: boolean, plannedMinutes: number) {
+  const prefs = getPrefs()
+  set({
+    sessionId: '',
+    taskId: state?.taskId ?? null,
+    plannedMinutes,
+    startedAt: new Date().toISOString(),
+    runningSince: null,
+    elapsedMs: 0,
+    pauses: 0,
+    expanded: false,
+    stage: 'break',
+    outcome: 'completed',
+    round: nextRoundNumber() - 1,
+    longBreak: long,
+    breakMinutes: long ? prefs.longBreakMinutes : prefs.breakMinutes,
+    breakStartedAt: Date.now(),
+  })
 }
 
 /** A soft two-note chime, made in the browser (no sound file to download). */

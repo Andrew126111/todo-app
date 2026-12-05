@@ -87,7 +87,7 @@ const STEPS: Step[] = [
     target: 'focus',
     icon: <Timer className="size-5" />,
     title: 'Focus, then rest',
-    body: 'Pick one task and a length. You get a break between rounds, and a longer one every 4 rounds.',
+    body: 'Press Start for a 25 minute Pomodoro. Picking a task is optional. Breaks come between rounds, and a longer one every 4.',
   },
   {
     route: '/search',
