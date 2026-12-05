@@ -46,6 +46,8 @@ export interface Prefs {
   welcomed: boolean
   /** Cards you said "Not now" to, and the date you did (they come back the next day). */
   snoozed: Record<string, string>
+  /** Upcoming as the week ahead, or a whole month. */
+  upcomingView: 'week' | 'month'
   /** How the All tasks page groups things. */
   allGroup: 'date' | 'list'
   /** Pip, the little bird on each page. */
@@ -86,6 +88,7 @@ const DEFAULTS: Prefs = {
   largeText: false,
   pip: true,
   allGroup: 'date',
+  upcomingView: 'week',
 }
 
 const KEY = 'prefs'

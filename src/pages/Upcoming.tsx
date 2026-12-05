@@ -14,6 +14,9 @@ import { addDays, formatMinutes, fromISODate, toISODate } from '../lib/dates'
 import { plural } from '../lib/stats'
 import { showToast } from '../lib/toast'
 import { useToday } from '../lib/useToday'
+import { usePrefs } from '../lib/prefs'
+import { monthGrid, monthOf } from '../lib/month'
+import { MonthCalendar } from '../components/MonthCalendar'
 import { BUSY_MINUTES, FORECAST_LABEL, type Forecast, dayMinutes, forecastFor, suggestLighten } from '../lib/week'
 
 const FORECAST_ICON: Record<Forecast, LucideIcon> = {
@@ -23,8 +26,94 @@ const FORECAST_ICON: Record<Forecast, LucideIcon> = {
   packed: CloudRain,
 }
 
-/** The week ahead as a forecast: how full each day is, then the chosen day's tasks. */
+/** Upcoming: the week ahead as a forecast, or the whole month as a calendar. */
 export function Upcoming() {
+  const [prefs] = usePrefs()
+  return prefs.upcomingView === 'month' ? <MonthView /> : <WeekView />
+}
+
+/** Switch between the week forecast and the month calendar. */
+function ViewSwitch() {
+  const [prefs, setPrefs] = usePrefs()
+  return (
+    <div role="radiogroup" aria-label="View" className="mb-5 flex w-fit gap-0.5 rounded-xl bg-sunken p-0.5">
+      {(
+        [
+          ['week', 'Week'],
+          ['month', 'Month'],
+        ] as const
+      ).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          role="radio"
+          aria-checked={prefs.upcomingView === value}
+          onClick={() => setPrefs({ upcomingView: value })}
+          className={clsx(
+            'rounded-lg px-4 py-1.5 text-sm',
+            prefs.upcomingView === value ? 'bg-surface font-medium shadow-sm' : 'text-muted hover:text-text',
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** A whole month, with deadlines marked. Tap a day to see and add its tasks. */
+function MonthView() {
+  const today = useToday()
+  const { tasks } = useData()
+  const ranking = useRanking()
+  const [month, setMonth] = useState(() => monthOf(today))
+  const [picked, setPicked] = useState(today)
+  const days = monthGrid(month)
+  const byDate = tasksByDate(tasks, days)
+  const selected = days.includes(picked) ? picked : month
+  // The selected day plus the 6 after it, so "move to a lighter day" has somewhere to go.
+  const around = Array.from({ length: 7 }, (_, i) => toISODate(addDays(fromISODate(selected), i)))
+  const week = tasksByDate(tasks, around)
+  const dayTasks = week.get(selected) ?? []
+  const inMonth = tasks.filter(
+    (t) => !t.deletedAt && !t.parentId && t.status === 'open' && t.dueDate?.startsWith(month.slice(0, 7)),
+  )
+  const deadlines = inMonth.filter((t) => t.priority === 1).length
+
+  return (
+    <Page
+      title="Upcoming"
+      subtitle={
+        inMonth.length
+          ? `${plural(inMonth.length, 'task')} this month${deadlines ? `, ${plural(deadlines, 'deadline')}` : ''}.`
+          : 'Your month ahead.'
+      }
+    >
+      <ViewSwitch />
+      <MonthCalendar
+        month={month}
+        today={today}
+        selected={selected}
+        byDate={byDate}
+        onSelect={setPicked}
+        onMonth={setMonth}
+      />
+      <DayDetail
+        date={selected}
+        today={today}
+        tasks={ranking.order(dayTasks)}
+        week={week}
+        leastImportant={ranking
+          .rank(dayTasks)
+          .map((r) => r.task)
+          .reverse()}
+      />
+    </Page>
+  )
+}
+
+/** The week ahead as a forecast: how full each day is, then the chosen day's tasks. */
+function WeekView() {
   const today = useToday()
   const { tasks } = useData()
   const ranking = useRanking()
@@ -45,6 +134,7 @@ export function Upcoming() {
       title="Upcoming"
       subtitle={weekMinutes ? `About ${formatMinutes(roundMinutes(weekMinutes))} planned this week.` : 'Your week ahead.'}
     >
+      <ViewSwitch />
       <WeekStrip dates={dates} today={today} week={week} selected={selected} onSelect={setPicked} />
 
       <DayDetail
