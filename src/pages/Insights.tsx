@@ -1,42 +1,40 @@
 import clsx from 'clsx'
 import { CalendarCheck, ChartNoAxesColumn, Info } from 'lucide-react'
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { BarChart } from '../components/BarChart'
 import { EmptyState } from '../components/EmptyState'
+import { FocusClock } from '../components/insights/FocusClock'
+import { Heatmap } from '../components/insights/Heatmap'
+import { WeekHero } from '../components/insights/WeekHero'
 import { Page, SkyButton } from '../components/Page'
+import { PipArt } from '../components/PipArt'
 import { db } from '../db/db'
 import type { TaskEvent } from '../db/types'
 import { useData } from '../hooks/DataContext'
 import { useLiveQuery } from '../hooks/useData'
 import { useOpenTask } from '../hooks/useOpenTask'
-import { fromISODate } from '../lib/dates'
 import { openDialog } from '../lib/dialogs'
 import { suggestFocusMinutes } from '../lib/focusLength'
-import { type Pattern, focusLabel, overview, patterns, weeklyTrend } from '../lib/insights'
+import { type Pattern, patterns } from '../lib/insights'
 import { usePrefs } from '../lib/prefs'
-import { CONFIDENCE_LABEL, percent } from '../lib/stats'
+import { CONFIDENCE_LABEL } from '../lib/stats'
 import { useToday } from '../lib/useToday'
 import { reviewDue, weekToReview } from '../lib/weekly'
-
-const RANGES = [
-  { days: 7, label: '7 days' },
-  { days: 28, label: '4 weeks' },
-  { days: 90, label: '3 months' },
-]
+import { doneByDay, focusByHour, streak, weekSummary } from '../lib/wrapped'
 
 const allEvents = () => db.taskEvents.toArray()
 
+/** Insights: your week, your streak, a heatmap of what you finished, and when you focus best. */
 export function Insights() {
   const [prefs] = usePrefs()
   const { tasks, lists, focusSessions, energyCheckins, postponeCounts, loaded } = useData()
   const events = useLiveQuery(allEvents, [] as TaskEvent[]).value
   const today = useToday()
-  const [days, setDays] = useState(28)
 
   const data = { tasks, events, sessions: focusSessions, checkins: energyCheckins, lists }
-  const o = overview(data, today, days)
-  const trend = weeklyTrend(tasks, today, 8)
+  const byDay = doneByDay(tasks)
+  const runs = streak(byDay, today)
+  const week = weekSummary(tasks, focusSessions, today)
   const found = prefs.insights ? patterns(data, today, postponeCounts) : []
   const focus = suggestFocusMinutes(focusSessions, tasks, null, lists)
   const due = reviewDue(today, prefs.reviewDay, prefs.lastReviewWeek)
@@ -45,7 +43,7 @@ export function Insights() {
   return (
     <Page
       title="Insights"
-      subtitle="Patterns from how you actually work."
+      subtitle="How your days are going."
       action={
         <SkyButton onClick={() => openDialog('weekly')}>
           <CalendarCheck className="size-4" />
@@ -53,135 +51,61 @@ export function Insights() {
         </SkyButton>
       }
     >
-      <div
-        className={clsx(
-          'mb-8 flex items-center gap-4 rounded-3xl p-5',
-          due ? 'bg-rail text-white' : 'border border-line bg-surface dark:bg-surface/70',
-        )}
-      >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-text">
-          <CalendarCheck className="size-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">Weekly review</p>
-          <p className={clsx('text-sm', due ? 'text-rail-text' : 'text-muted')}>
-            {reviewed
-              ? 'Done for this week. You can look again any time.'
-              : due
-                ? 'Ready for you. About 2 minutes.'
-                : `Suggested every ${DAY_NAMES[prefs.reviewDay]}.`}
-          </p>
-        </div>
+      {due && !reviewed && (
         <button
           type="button"
           onClick={() => openDialog('weekly')}
-          className={clsx(
-            'shrink-0 rounded-xl px-4 py-2 text-sm font-medium',
-            due ? 'bg-accent text-accent-text' : 'bg-sunken hover:text-accent',
-          )}
+          className="mb-5 flex w-full items-center gap-3 rounded-2xl bg-accent-soft px-4 py-3 text-left text-sm"
         >
-          {reviewed ? 'Open' : 'Start'}
+          <CalendarCheck className="size-5 shrink-0 text-accent" />
+          <span className="flex-1">
+            <span className="font-medium">Your weekly review is ready.</span> About 2 minutes.
+          </span>
+          <span className="shrink-0 font-medium text-accent">Start</span>
         </button>
-      </div>
+      )}
 
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="px-1 text-sm font-semibold">Overview</h2>
-        <div role="radiogroup" aria-label="Time range" className="flex gap-0.5 rounded-xl bg-sunken p-0.5">
-          {RANGES.map((r) => (
-            <button
-              key={r.days}
-              type="button"
-              role="radio"
-              aria-checked={days === r.days}
-              onClick={() => setDays(r.days)}
-              className={clsx(
-                'rounded-lg px-2.5 py-1 text-xs',
-                days === r.days ? 'bg-surface font-medium shadow-sm' : 'text-muted hover:text-text',
+      {loaded && <WeekHero week={week} streak={runs} />}
+      <Heatmap byDay={byDay} today={today} best={runs.best} />
+
+      <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <FocusClock hours={focusByHour(focusSessions)} />
+
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 px-1 font-display text-2xl leading-tight">
+            <PipArt pose="idle" size={34} feet={false} />
+            Things Pip noticed
+          </h2>
+          {!prefs.insights ? (
+            <EmptyState icon={ChartNoAxesColumn} title="Patterns are turned off">
+              Your history is still kept. <Link to="/settings" className="text-accent underline">Turn them back on</Link> in Settings.
+            </EmptyState>
+          ) : !loaded ? null : (
+            <div className="flex flex-col gap-3">
+              <PatternCard
+                pattern={{
+                  id: 'focus-length',
+                  title: 'Your focus length',
+                  text: `${focus.minutes} minutes is your sweet spot. ${focus.reason}`,
+                  confidence: focus.basedOn >= 15 ? 'medium' : 'early',
+                  basis: focus.basedOn ? `Based on ${focus.basedOn} sessions` : 'Finish 3 sessions to personalize it',
+                  badge: focus.basedOn ? undefined : 'Default',
+                }}
+              />
+              {found.map((p) => (
+                <PatternCard key={p.id} pattern={p} />
+              ))}
+              {found.length === 0 && (
+                <div className="flex gap-3 rounded-3xl border border-dashed border-line p-5 text-sm text-muted">
+                  <Info className="mt-0.5 size-4 shrink-0" />
+                  <p>I'll have more to say after about 10 finished tasks and 5 focus sessions.</p>
+                </div>
               )}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="mb-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        <Tile label="Finished" value={String(o.completed)} note={`${o.created} added`} />
-        <Tile
-          label="Completion rate"
-          value={o.created ? `${o.completionRate}%` : '—'}
-          note="of tasks added in this time"
-        />
-        <Tile
-          label="On time"
-          value={o.onTime + o.late ? `${percent(o.onTime, o.onTime + o.late)}%` : '—'}
-          note={o.onTime + o.late ? `${o.onTime} of ${o.onTime + o.late} with a date` : 'No dated tasks done yet'}
-        />
-        <Tile label="Focus time" value={focusLabel(o.focusMinutes)} note={`${o.sessions} sessions`} />
-        <Tile label="Postponed" value={String(o.postponed)} note="times a task was pushed back" />
-        <Tile label="Overdue now" value={String(o.overdueNow)} note={o.overdueNow ? 'Open and past their date' : 'All caught up'} />
-      </div>
-
-      <section className="mb-8 rounded-3xl border border-line bg-surface p-5 dark:bg-surface/70">
-        <h2 className="text-sm font-semibold">Tasks finished per week</h2>
-        <p className="mb-4 text-xs text-muted">Last 8 weeks</p>
-        <BarChart
-          label="Tasks finished per week, last 8 weeks"
-          highlight={trend.length - 1}
-          bars={trend.map((w, i) => ({
-            label: i === trend.length - 1 ? 'This wk' : fromISODate(w.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-            value: w.completed,
-            detail: `Week of ${fromISODate(w.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}: ${w.completed} finished`,
-          }))}
-        />
-      </section>
-
-      <h2 className="mb-1 px-1 text-sm font-semibold">Patterns</h2>
-      <p className="mb-3 px-1 text-xs text-muted">
-        Each one shows what it's based on. Patterns from little data are marked Early.
-      </p>
-      {!prefs.insights ? (
-        <EmptyState icon={ChartNoAxesColumn} title="Patterns are turned off">
-          Your history is still kept. <Link to="/settings" className="text-accent underline">Turn them back on</Link> in Settings.
-        </EmptyState>
-      ) : !loaded ? null : (
-        <div className="grid gap-3 md:grid-cols-2">
-          <PatternCard
-            pattern={{
-              id: 'focus-length',
-              title: 'Your focus length',
-              text: `${focus.minutes} minutes is your suggested session length. ${focus.reason}`,
-              confidence: focus.basedOn >= 15 ? 'medium' : 'early',
-              basis: focus.basedOn ? `Based on ${focus.basedOn} sessions` : 'Finish 3 sessions to personalize it',
-              badge: focus.basedOn ? undefined : 'Default',
-            }}
-          />
-          {found.map((p) => (
-            <PatternCard key={p.id} pattern={p} />
-          ))}
-          {found.length === 0 && (
-            <div className="flex gap-3 rounded-3xl border border-dashed border-line p-5 text-sm text-muted md:col-span-1">
-              <Info className="mt-0.5 size-4 shrink-0" />
-              <p>
-                More patterns appear after about 10 finished tasks and 5 focus sessions. Your history has been
-                recorded from day one.
-              </p>
             </div>
           )}
-        </div>
-      )}
+        </section>
+      </div>
     </Page>
-  )
-}
-
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-
-function Tile({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="rounded-2xl border border-line bg-surface px-4 py-3 dark:bg-surface/70">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="mt-0.5 font-display text-3xl leading-tight">{value}</p>
-      <p className="mt-0.5 truncate text-xs text-faint">{note}</p>
-    </div>
   )
 }
 
@@ -189,7 +113,7 @@ function PatternCard({ pattern }: { pattern: Pattern }) {
   const { openTask } = useOpenTask()
   const { postponeCounts } = useData()
   return (
-    <article className="flex flex-col rounded-3xl border border-line bg-surface p-5 dark:bg-surface/70">
+    <article className="relative flex flex-col rounded-3xl rounded-tl-md border border-line bg-surface p-5 dark:bg-surface/70">
       <div className="mb-1 flex items-start justify-between gap-2">
         <h3 className="text-sm font-semibold">{pattern.title}</h3>
         <span
