@@ -2,6 +2,12 @@ import clsx from 'clsx'
 import { Check } from 'lucide-react'
 import type { Priority } from '../db/types'
 
+/** Little dots that fly out when a task is ticked: [direction in radians, color]. */
+const SPARKS: [number, string][] = Array.from({ length: 8 }, (_, i) => [
+  (i / 8) * Math.PI * 2 - Math.PI / 2,
+  ['var(--app-accent)', '#f5b041', '#34c38f', '#f06292'][i % 4],
+])
+
 /** Rounded-square checkbox that fills with the time-of-day accent color. */
 export function Checkbox({
   checked,
@@ -33,10 +39,26 @@ export function Checkbox({
       className="group/check relative -m-2 shrink-0 p-2"
     >
       {burst && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 m-auto size-[19px] animate-[check-burst_500ms_ease-out_forwards] rounded-full bg-accent"
-        />
+        <>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 m-auto size-[19px] animate-[check-burst_500ms_ease-out_forwards] rounded-full bg-accent"
+          />
+          {SPARKS.map(([angle, color], i) => (
+            <span
+              key={i}
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-1/2 -mt-[3px] -ml-[3px] size-1.5 animate-[spark_550ms_cubic-bezier(.2,.7,.3,1)_forwards] rounded-full"
+              style={
+                {
+                  background: color,
+                  '--spark-x': `${Math.cos(angle) * 22}px`,
+                  '--spark-y': `${Math.sin(angle) * 22}px`,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </>
       )}
       <span
         className={clsx(

@@ -11,6 +11,7 @@ import { useStartFocus } from '../hooks/useStartFocus'
 import { SWIPE_THRESHOLD, useSwipe } from '../hooks/useSwipe'
 import { PRIORITY_STYLES, colorHex } from '../lib/colors'
 import { formatDueDate, formatTime } from '../lib/dates'
+import { celebrateDone } from '../lib/doneFeedback'
 import { completeWithUndo, snoozeWithUndo } from '../lib/taskActions'
 import { useToday } from '../lib/useToday'
 import { Checkbox } from './Checkbox'
@@ -64,6 +65,7 @@ export function TaskItem({
     enabled: !done && !completing,
     onSwipeRight: () => {
       setPhase('leaving')
+      celebrateDone()
       setTimeout(() => void completeWithUndo(task.id), LEAVE_MS)
     },
     onSwipeLeft: () => void snoozeWithUndo(task, today),
@@ -77,6 +79,7 @@ export function TaskItem({
     }
     if (completing) return
     setPhase('checked')
+    celebrateDone()
     setTimeout(() => setPhase('leaving'), STRIKE_MS)
     setTimeout(() => void completeWithUndo(task.id), STRIKE_MS + LEAVE_MS)
   }

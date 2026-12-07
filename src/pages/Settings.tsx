@@ -118,6 +118,12 @@ export function Settings() {
             checked={prefs.pip}
             onChange={(pip) => setPrefs({ pip })}
           />
+          <Toggle
+            label="Sound when you finish a task"
+            description="A little pop and ding. It climbs higher when you finish a few in a row."
+            checked={prefs.doneSound}
+            onChange={(doneSound) => setPrefs({ doneSound })}
+          />
         </div>
       </Section>
 

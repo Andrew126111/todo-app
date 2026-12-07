@@ -54,6 +54,8 @@ export interface Prefs {
   upcomingView: 'week' | 'month'
   /** Pip, the little bird on each page. */
   pip: boolean
+  /** A pop and a ding when you complete a task. */
+  doneSound: boolean
   /** The look of the text (see index.css). */
   font: FontStyle
   /** Bigger text and buttons everywhere. */
@@ -98,6 +100,7 @@ const DEFAULTS: Prefs = {
   largeText: false,
   font: 'soft',
   pip: true,
+  doneSound: true,
   upcomingView: 'week',
 }
 
