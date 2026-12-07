@@ -15,6 +15,10 @@ import { completeWithUndo, snoozeWithUndo } from '../lib/taskActions'
 import { useToday } from '../lib/useToday'
 import { Checkbox } from './Checkbox'
 
+/** How long the title stays crossed out before the row folds away, and how long the fold takes. */
+const STRIKE_MS = 600
+const LEAVE_MS = 300
+
 export interface TaskItemOptions {
   /** Hide the list chip (e.g. when already viewing that list). */
   hideList?: boolean
@@ -43,8 +47,10 @@ export function TaskItem({
   const { openTask } = useOpenTask()
   const focusOn = useStartFocus()
   const today = useToday()
-  // Shows the check right away, then completes after a beat so the motion is visible.
-  const [completing, setCompleting] = useState(false)
+  // Completing plays out in steps: the box ticks and the title is crossed out,
+  // then the row folds away, and only then is the task saved as done.
+  const [phase, setPhase] = useState<'idle' | 'checked' | 'leaving'>('idle')
+  const completing = phase !== 'idle'
 
   const done = task.status === 'done'
   const checked = done || completing
@@ -57,8 +63,8 @@ export function TaskItem({
   const swipe = useSwipe({
     enabled: !done && !completing,
     onSwipeRight: () => {
-      setCompleting(true)
-      void completeWithUndo(task.id)
+      setPhase('leaving')
+      setTimeout(() => void completeWithUndo(task.id), LEAVE_MS)
     },
     onSwipeLeft: () => void snoozeWithUndo(task, today),
   })
@@ -70,8 +76,9 @@ export function TaskItem({
       return
     }
     if (completing) return
-    setCompleting(true)
-    setTimeout(() => void completeWithUndo(task.id), 350)
+    setPhase('checked')
+    setTimeout(() => setPhase('leaving'), STRIKE_MS)
+    setTimeout(() => void completeWithUndo(task.id), STRIKE_MS + LEAVE_MS)
   }
 
   const meta: React.ReactNode[] = []
@@ -136,99 +143,120 @@ export function TaskItem({
   }
 
   return (
-    <li className={clsx('relative', className)} style={style} data-task-id={task.id}>
-      {/* Revealed behind the card while swiping. */}
-      {swipe.dx !== 0 && (
-        <div
-          aria-hidden
-          className={clsx(
-            'absolute inset-0 flex items-center rounded-2xl px-5 text-sm font-medium',
-            swipe.dx > 0 ? 'justify-start bg-emerald-500 text-white' : 'justify-end bg-accent text-accent-text',
-          )}
-          style={{ opacity: 0.35 + reveal * 0.65 }}
-        >
-          <span
-            className="flex items-center gap-1.5 transition-transform"
-            style={{ transform: `scale(${reveal >= 1 ? 1.1 : 0.9})` }}
-          >
-            {swipe.dx > 0 ? (
-              <>
-                <Check className="size-4" strokeWidth={3} /> Done
-              </>
-            ) : (
-              <>
-                Tomorrow <ChevronsRight className="size-4" />
-              </>
-            )}
-          </span>
-        </div>
+    <li
+      className={clsx(
+        'grid transition-[grid-template-rows,opacity,margin] ease-in-out',
+        phase === 'leaving' ? '-mb-2 grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]',
+        className,
       )}
-      <div
-        {...swipe.handlers}
-        className={clsx(
-          'group relative flex touch-pan-y items-start gap-3 rounded-2xl px-3.5 py-3 select-none md:select-auto',
-          swipe.dragging ? '' : 'transition-all duration-300',
-          done
-            ? 'bg-transparent'
-            : 'border border-line bg-surface hover:border-faint/60 hover:shadow-sm dark:bg-[#191d3a]',
-          completing && 'scale-[0.99] opacity-50',
-        )}
-        style={swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : undefined}
-      >
-        {handle}
-        <div className="pt-px">
-          <Checkbox
-            checked={checked}
-            onToggle={toggle}
-            label={done ? `Mark "${task.title}" as not done` : `Complete "${task.title}"`}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (!swipe.justSwiped.current) openTask(task.id)
-          }}
-          className="min-w-0 flex-1 text-left"
-        >
-          <div className="flex items-start gap-2">
-            <span
-              className={clsx(
-                'min-w-0 flex-1 text-[15px] leading-snug break-words',
-                checked && 'text-muted line-through decoration-faint',
-              )}
-            >
-              {task.title}
-            </span>
-            {task.priority < 3 && !checked && (
-              <span
-                className={clsx(
-                  'mt-px shrink-0 rounded-md px-1.5 py-px text-[11px] font-medium',
-                  PRIORITY_STYLES[task.priority].tag,
-                )}
-              >
-                {PRIORITY_STYLES[task.priority].label}
-              </span>
+      style={{ ...style, transitionDuration: `${LEAVE_MS}ms` }}
+      data-task-id={task.id}
+    >
+      {/* Folds to nothing once the task is completed. */}
+      <div className={clsx('relative min-h-0', phase === 'leaving' && 'overflow-hidden')}>
+        {/* Revealed behind the card while swiping. */}
+        {swipe.dx !== 0 && (
+          <div
+            aria-hidden
+            className={clsx(
+              'absolute inset-0 flex items-center rounded-2xl px-5 text-sm font-medium',
+              swipe.dx > 0 ? 'justify-start bg-emerald-500 text-white' : 'justify-end bg-accent text-accent-text',
             )}
+            style={{ opacity: 0.35 + reveal * 0.65 }}
+          >
+            <span
+              className="flex items-center gap-1.5 transition-transform"
+              style={{ transform: `scale(${reveal >= 1 ? 1.1 : 0.9})` }}
+            >
+              {swipe.dx > 0 ? (
+                <>
+                  <Check className="size-4" strokeWidth={3} /> Done
+                </>
+              ) : (
+                <>
+                  Tomorrow <ChevronsRight className="size-4" />
+                </>
+              )}
+            </span>
           </div>
-          {meta.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-              {meta}
-            </div>
+        )}
+        <div
+          {...swipe.handlers}
+          className={clsx(
+            'group relative flex touch-pan-y items-start gap-3 rounded-2xl px-3.5 py-3 select-none md:select-auto',
+            swipe.dragging ? '' : 'transition-all duration-300',
+            done
+              ? 'bg-transparent'
+              : 'border border-line bg-surface hover:border-faint/60 hover:shadow-sm dark:bg-[#191d3a]',
           )}
-        </button>
-        {!checked && !hideFocus && (
+          style={swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : undefined}
+        >
+          {handle}
+          <div className="pt-px">
+            <Checkbox
+              checked={checked}
+              burst={completing}
+              onToggle={toggle}
+              label={done ? `Mark "${task.title}" as not done` : `Complete "${task.title}"`}
+            />
+          </div>
           <button
             type="button"
             onClick={() => {
-              if (!swipe.justSwiped.current) focusOn(task.id)
+              if (!swipe.justSwiped.current) openTask(task.id)
             }}
-            aria-label={`Focus on "${task.title}"`}
-            title="Focus on this"
-            className="-my-1 -mr-1.5 shrink-0 self-center rounded-xl p-2 text-faint transition-opacity hover:bg-accent-soft hover:text-accent md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+            className="min-w-0 flex-1 text-left"
           >
-            <Timer className="size-[18px]" />
+            <div className="flex items-start gap-2">
+              <span
+                className={clsx(
+                  'min-w-0 flex-1 text-[15px] leading-snug break-words',
+                  checked && 'text-muted',
+                )}
+              >
+                {/* The line sweeps across the title from left to right, on every line it wraps to. */}
+                <span
+                  className="box-decoration-clone bg-no-repeat transition-[background-size] duration-300 ease-out"
+                  style={{
+                    backgroundImage: 'linear-gradient(currentColor, currentColor)',
+                    backgroundPosition: '0 55%',
+                    backgroundSize: checked ? '100% 1.5px' : '0% 1.5px',
+                  }}
+                >
+                  {task.title}
+                </span>
+              </span>
+              {task.priority < 3 && !checked && (
+                <span
+                  className={clsx(
+                    'mt-px shrink-0 rounded-md px-1.5 py-px text-[11px] font-medium',
+                    PRIORITY_STYLES[task.priority].tag,
+                  )}
+                >
+                  {PRIORITY_STYLES[task.priority].label}
+                </span>
+              )}
+            </div>
+            {meta.length > 0 && (
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                {meta}
+              </div>
+            )}
           </button>
-        )}
+          {!checked && !hideFocus && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!swipe.justSwiped.current) focusOn(task.id)
+              }}
+              aria-label={`Focus on "${task.title}"`}
+              title="Focus on this"
+              className="-my-1 -mr-1.5 shrink-0 self-center rounded-xl p-2 text-faint transition-opacity hover:bg-accent-soft hover:text-accent md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+            >
+              <Timer className="size-[18px]" />
+            </button>
+          )}
+        </div>
       </div>
     </li>
   )

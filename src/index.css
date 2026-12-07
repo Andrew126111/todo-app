@@ -192,6 +192,18 @@ body {
   }
 }
 
+/* The ring that bursts out of a checkbox as you tick it. */
+@keyframes check-burst {
+  from {
+    opacity: 0.45;
+    scale: 0.8;
+  }
+  to {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(24px);

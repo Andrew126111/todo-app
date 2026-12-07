@@ -8,6 +8,7 @@ export function Checkbox({
   onToggle,
   label,
   small,
+  burst,
 }: {
   checked: boolean
   /** Kept for callers; priority is shown as a tag on the row instead. */
@@ -15,6 +16,8 @@ export function Checkbox({
   onToggle: () => void
   label: string
   small?: boolean
+  /** Just ticked: a ring bursts out from the box. */
+  burst?: boolean
 }) {
   return (
     <button
@@ -27,11 +30,17 @@ export function Checkbox({
         onToggle()
       }}
       // Larger invisible hit area for fingers.
-      className="group/check -m-2 shrink-0 p-2"
+      className="group/check relative -m-2 shrink-0 p-2"
     >
+      {burst && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 m-auto size-[19px] animate-[check-burst_500ms_ease-out_forwards] rounded-full bg-accent"
+        />
+      )}
       <span
         className={clsx(
-          'flex items-center justify-center border-[1.5px] transition-all duration-200',
+          'relative flex items-center justify-center border-[1.5px] transition-all duration-200',
           small ? 'size-4 rounded-[5px]' : 'size-[19px] rounded-[7px]',
           checked
             ? 'animate-[check-pop_260ms_ease-out] border-transparent bg-accent'
