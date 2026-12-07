@@ -76,6 +76,13 @@ describe('times', () => {
     expect(parse('gym 6pm').dueDate).toBe('2026-12-01')
   })
 
+  it('a time alone goes on the day you are adding to', () => {
+    const p = parseTaskInput('work 6pm', { ...ctx, defaultDate: '2026-12-10' })
+    expect(p).toMatchObject({ title: 'work', dueDate: '2026-12-10', dueTime: '18:00' })
+    // A typed day still wins.
+    expect(parseTaskInput('work fri 6pm', { ...ctx, defaultDate: '2026-12-10' }).dueDate).toBe('2026-12-04')
+  })
+
   it('combines date and time in any order', () => {
     expect(parse('dentist fri at 3pm')).toMatchObject({ title: 'dentist', dueDate: '2026-12-04', dueTime: '15:00' })
     expect(parse('dentist 3pm fri')).toMatchObject({ title: 'dentist', dueDate: '2026-12-04', dueTime: '15:00' })

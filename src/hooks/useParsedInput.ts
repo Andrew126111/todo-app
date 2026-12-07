@@ -4,11 +4,14 @@ import { type ParsedTask, parseTaskInput } from '../lib/parse'
 import { useToday } from '../lib/useToday'
 import { useData } from './DataContext'
 
-/** Parses text against the user's lists and today's date. */
-export function useParsedInput(text: string): ParsedTask {
+/**
+ * Parses text against the user's lists and today's date.
+ * `defaultDate` is the day being added to, so "6pm" alone lands on that day.
+ */
+export function useParsedInput(text: string, defaultDate?: string | null): ParsedTask {
   const { lists } = useData()
   const today = useToday()
-  return useMemo(() => parseTaskInput(text, { today, lists }), [text, today, lists])
+  return useMemo(() => parseTaskInput(text, { today, lists, defaultDate }), [text, today, lists, defaultDate])
 }
 
 /**

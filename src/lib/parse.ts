@@ -61,6 +61,8 @@ interface Matcher {
 interface Context {
   today: string
   lists: Pick<List, 'id' | 'name'>[]
+  /** The day you're adding to (like a day picked on the calendar). A time typed alone goes on it. */
+  defaultDate?: string | null
 }
 
 const re = (source: string) => new RegExp(source, 'giu')
@@ -358,8 +360,8 @@ export function parseTaskInput(input: string, ctx: Context): ParsedTask {
         ? days.map((d) => nextWeekday(ctx.today, d)).sort()[0]
         : ctx.today
   }
-  // A time with no date means today.
-  if (out.dueTime && !out.dueDate) out.dueDate = ctx.today
+  // A time with no date means the day you're adding to, or today.
+  if (out.dueTime && !out.dueDate) out.dueDate = ctx.defaultDate ?? ctx.today
 
   out.tokens.sort((a, b) => a.start - b.start)
   out.title = cleanTitle(input, out.tokens)

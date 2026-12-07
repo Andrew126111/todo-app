@@ -62,8 +62,8 @@ function isTyping(target: EventTarget | null): boolean {
 function QuickAddBody() {
   const [text, setText] = useState('')
   const [added, setAdded] = useState<string[]>([])
-  const parsed = useParsedInput(text)
   const defaults = useViewDefaults()
+  const parsed = useParsedInput(text, defaults.dueDate)
   const { listsById } = useData()
   const inputRef = useRef<HTMLInputElement>(null)
 

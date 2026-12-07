@@ -23,7 +23,7 @@ export function AddTask({
   const [text, setText] = useState('')
   const [expanded, setExpanded] = useState(!collapsed)
   const inputRef = useRef<HTMLInputElement>(null)
-  const parsed = useParsedInput(text)
+  const parsed = useParsedInput(text, defaults?.dueDate)
 
   async function submit() {
     if (!parsed.title) return
